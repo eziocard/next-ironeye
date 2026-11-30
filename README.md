@@ -204,7 +204,7 @@ El editor escribe cada módulo en el sistema de archivos de Pyodide antes de eje
 
 ```text
 app/
-├─ page.tsx                    # PythonProvider y entrada de la aplicación
+├─ page.tsx                    # Landing: <main> con botón que redirige a /model3d
 ├─ model3d/page.tsx            # visor 3D independiente + secuencias
 ├─ components/
 │  ├─ Codeblock.tsx            # editor, pestañas, consola, input y cancelación
