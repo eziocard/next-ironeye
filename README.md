@@ -204,19 +204,32 @@ El editor escribe cada módulo en el sistema de archivos de Pyodide antes de eje
 
 ```text
 app/
-├─ page.tsx                    # Landing: <main> con botón que redirige a /model3d
-├─ model3d/page.tsx            # visor 3D independiente + secuencias
-├─ components/
-│  ├─ Codeblock.tsx            # editor, pestañas, consola, input y cancelación
-│  ├─ robotSimCode.ts          # código precargado: robot_sim.py, robot3d.py, main.py
-│  ├─ Robot3DStage.tsx         # puente BroadcastChannel + HUD de cámara
-│  ├─ RobotArmViewer.tsx       # escena three.js y animación de juntas
-│  ├─ robot-assembly.ts        # jerarquía URDF, mallas GLB y marcos Z-up → Y-up
-│  ├─ MovementSequencePanel.tsx
-│  └─ ServiceWorkerRegistry.tsx
-public/models/                 # mallas GLB/DAE y texturas del robot
-modelo3d/                      # copia de referencia del visor original
-docs/banner.svg                # portada del README
+├─ layout.tsx                   # layout raíz: fuentes, globals.css y metadata
+├─ globals.css                  # tema Tailwind y variables de color (shell, surface, ink)
+├─ page.tsx                     # portada provisional ("hola mundo")
+├─ favicon.ico
+├─ model3d/
+│  └─ page.tsx                  # editor Python + visor 3D (PythonProvider + Codeblock)
+└─ components/
+   ├─ Codeblock.tsx             # editor, pestañas, consola, input y cancelación
+   ├─ robotSimCode.ts           # código precargado: robot_sim.py, robot3d.py, main.py
+   ├─ Robot3DStage.tsx          # puente BroadcastChannel + HUD de cámara
+   ├─ RobotArmViewer.tsx        # escena three.js y animación de juntas
+   ├─ robot-assembly.ts         # jerarquía URDF, mallas GLB y marcos Z-up → Y-up
+   ├─ MovementSequencePanel.tsx # panel de secuencias de movimiento
+   └─ ServiceWorkerRegistry.tsx # registro del service worker de react-py
+
+public/
+├─ models/                      # mallas GLB/DAE y texturas del robot
+└─ react-py-sw.js               # service worker de Pyodide (copiado de react-py)
+
+modelo3d/                       # copia de referencia del visor original
+├─ app/model3d/page.tsx         # visor independiente con panel de secuencias
+├─ components/                  # RobotArmViewer, MovementSequencePanel, robot-assembly
+├─ public/models/               # mallas GLB/DAE y texturas
+└─ README.md
+
+docs/banner.svg                 # portada del README
 ```
 
 ---
