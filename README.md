@@ -206,7 +206,7 @@ El editor escribe cada módulo en el sistema de archivos de Pyodide antes de eje
 app/
 ├─ layout.tsx                   # layout raíz: fuentes, globals.css y metadata
 ├─ globals.css                  # tema Tailwind y variables de color (shell, surface, ink)
-├─ page.tsx                     # portada provisional ("hola mundo")
+├─ page.tsx                     # portada: presentación y acceso al visor
 ├─ favicon.ico
 ├─ model3d/
 │  └─ page.tsx                  # editor Python + visor 3D (PythonProvider + Codeblock)
