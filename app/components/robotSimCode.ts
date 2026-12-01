@@ -66,6 +66,22 @@ def stop():
     return True
 
 
+def gripper_state(state, speed=50):
+    """Abre/cierra el gripper adaptativo: 0=cerrar, 1=abrir."""
+    state = 1 if int(state) == 1 else 0
+    speed = max(1.0, min(100.0, float(speed)))
+    _send({"type": "gripper_state", "state": state, "speed": speed})
+    return state
+
+
+def gripper_value(value, speed=50):
+    """Mueve el gripper por valor 0..100 (0=cerrado, 100=abierto)."""
+    value = max(0, min(100, int(value)))
+    speed = max(1.0, min(100.0, float(speed)))
+    _send({"type": "gripper_value", "value": value, "speed": speed})
+    return value
+
+
 def reset():
     """Cámara libre y brazo en la posición inicial."""
     camera("free")
@@ -87,6 +103,8 @@ SEND_ANGLE = 0x21
 SEND_ANGLES = 0x22
 GET_COORDS = 0x23
 SEND_COORDS = 0x25
+SET_GRIPPER_STATE = 0x66
+SET_GRIPPER_VALUE = 0x67
 
 
 class SerialException(Exception):
@@ -448,6 +466,16 @@ class FakeSerial:
             self._angles[:] = inverse_kinematics(coords, seed=self._angles)
             self._coords[:] = forward_kinematics(self._angles)
             robot3d.move_angles(self._angles, speed)
+            payload = struct.pack(">h", 1)
+        elif cmd == SET_GRIPPER_STATE:
+            state = int(data[4]) if len(data) > 4 else 0
+            speed = int(data[5]) if len(data) > 5 else 50
+            robot3d.gripper_state(state, speed)
+            payload = struct.pack(">h", 1)
+        elif cmd == SET_GRIPPER_VALUE:
+            value = int(data[4]) if len(data) > 4 else 0
+            speed = int(data[5]) if len(data) > 5 else 50
+            robot3d.gripper_value(value, speed)
             payload = struct.pack(">h", 1)
         else:
             payload = struct.pack(">h", 1)

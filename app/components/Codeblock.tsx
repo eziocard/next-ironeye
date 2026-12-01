@@ -35,7 +35,7 @@ const EDITOR_STORAGE_KEY = 'ironeye.editor'
 const EDITOR_VERSION_KEY = 'ironeye.editor.version'
 // Al cambiar el código incluido de los módulos internos hay que subir esta
 // versión: si no, las pestañas guardadas seguirían usando la copia antigua.
-const EDITOR_SCHEMA_VERSION = '2'
+const EDITOR_SCHEMA_VERSION = '3'
 const PYTHON_IDENTIFIER = /^[A-Za-z_]\w*$/
 
 const INITIAL_STATE: EditorState = {
@@ -267,11 +267,13 @@ const Codeblock = (): React.JSX.Element | null => {
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const [echoes, setEchoes] = useState<InputEcho[]>([])
   const [cancelMessage, setCancelMessage] = useState<string | null>(null)
+  const [editorWidth, setEditorWidth] = useState(544)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
   const skipCreateBlurRef = useRef(false)
   const echoIdRef = useRef(0)
   const terminalBodyRef = useRef<HTMLDivElement>(null)
+  const resizeStateRef = useRef<{ startX: number; startWidth: number } | null>(null)
 
   const {
     runPython,
@@ -325,6 +327,60 @@ const Codeblock = (): React.JSX.Element | null => {
         {stdoutTail}
       </pre>,
     )
+  }
+
+  const clampEditorWidth = (width: number): number => {
+    if (typeof window === 'undefined') {
+      return width
+    }
+    const minWidth = 360
+    const maxWidth = Math.min(920, window.innerWidth - 32)
+    return Math.min(Math.max(width, minWidth), Math.max(minWidth, maxWidth))
+  }
+
+  useEffect(() => {
+    const handleResize = (): void => {
+      setEditorWidth((current) => clampEditorWidth(current))
+    }
+    handleResize()
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  useEffect(() => {
+    const handlePointerMove = (event: PointerEvent): void => {
+      const state = resizeStateRef.current
+      if (state === null) {
+        return
+      }
+      const nextWidth = clampEditorWidth(state.startWidth + event.clientX - state.startX)
+      setEditorWidth(nextWidth)
+    }
+
+    const handlePointerUp = (): void => {
+      if (resizeStateRef.current === null) {
+        return
+      }
+      resizeStateRef.current = null
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
+
+    window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointerup', handlePointerUp)
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', handlePointerUp)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
+  }, [])
+
+  const handleResizeStart = (event: React.PointerEvent<HTMLButtonElement>): void => {
+    event.preventDefault()
+    resizeStateRef.current = { startX: event.clientX, startWidth: editorWidth }
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
   }
 
   const handleCodeChange = (event: ChangeEvent<HTMLTextAreaElement>): void => {
@@ -580,11 +636,29 @@ const Codeblock = (): React.JSX.Element | null => {
       <aside
         aria-label="Editor Python"
         aria-hidden={isEditorOpen === false}
+        style={{ width: `min(${editorWidth}px, calc(100vw - 1rem))` }}
         className={cx(
-          'absolute inset-y-0 left-0 z-20 flex w-[min(34rem,94vw)] flex-col border-r border-white/10 bg-white shadow-2xl transition-transform duration-300 ease-out dark:bg-[#0a0a0a]',
+          'absolute inset-y-0 left-0 z-20 flex max-w-[calc(100vw-1rem)] flex-col border-r border-white/10 bg-white shadow-2xl transition-transform duration-300 ease-out dark:bg-[#0a0a0a]',
           isEditorOpen ? 'translate-x-0' : '-translate-x-full invisible',
         )}
       >
+        <button
+          type="button"
+          aria-label="Redimensionar editor"
+          title="Arrastra para agrandar el editor"
+          onPointerDown={handleResizeStart}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowLeft') {
+              event.preventDefault()
+              setEditorWidth((current) => clampEditorWidth(current - 24))
+            }
+            if (event.key === 'ArrowRight') {
+              event.preventDefault()
+              setEditorWidth((current) => clampEditorWidth(current + 24))
+            }
+          }}
+          className="absolute inset-y-0 right-0 z-30 w-3 translate-x-1/2 cursor-col-resize touch-none border-0 bg-transparent p-0 outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:bg-transparent after:transition-colors hover:after:bg-violet-400 focus-visible:after:bg-violet-500"
+        />
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
           <span className="text-sm font-semibold tracking-tight text-[#171717] dark:text-[#ededed]">
             Editor Python

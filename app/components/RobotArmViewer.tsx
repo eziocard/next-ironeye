@@ -6,7 +6,15 @@ import { Box3, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import type { Group } from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Html, Line, OrbitControls } from '@react-three/drei';
-import { buildRobot, LINKS, loadMesh } from '@/components/robot-assembly';
+import {
+  buildRobot,
+  GRIPPER_MESHES,
+  LINKS,
+  loadMesh,
+  type GripperOrientation,
+  type GripperRotation,
+  type GripperType,
+} from '@/components/robot-assembly';
 
 export type JointName = 'joint1' | 'joint2' | 'joint3' | 'joint4' | 'joint5' | 'joint6';
 
@@ -39,6 +47,16 @@ export type RobotArmViewerProps = {
   onMoveJoints?: MoveJointsListener;
   /** Modo de cámara. Por defecto, libre. */
   cameraMode?: CameraMode;
+  /** Accesorio montado en la brida. */
+  gripper?: GripperType;
+  /** Rotación del gripper sobre la brida, en grados. */
+  gripperRotation?: GripperRotation;
+  /** Orientación del gripper respecto a la brida. */
+  gripperOrientation?: GripperOrientation;
+  /** Apertura del gripper 0..100. 0=cerrado, 100=abierto. */
+  gripperValue?: number;
+  /** Velocidad del gripper 1..100, como en pymycobot. */
+  gripperSpeed?: number;
   /** En React 19, `ref` se recibe como una prop más. */
   ref?: Ref<RobotArmViewerHandle>;
 };
@@ -75,6 +93,19 @@ const DEFAULT_SPEED = 60;
 const JOINT_AXIS = new Vector3(0, 0, 1);
 const EPSILON = 0.001;
 
+const GRIPPER_CONTROLLER_MIN = -0.78;
+const GRIPPER_CONTROLLER_MAX = 0.15;
+
+type GripperJointDef = { name: string; multiplier: number };
+const GRIPPER_JOINTS: GripperJointDef[] = [
+  { name: 'gripper_left3', multiplier: 1 },
+  { name: 'gripper_left2', multiplier: 1 },
+  { name: 'gripper_left1', multiplier: -1 },
+  { name: 'gripper_right3', multiplier: -1 },
+  { name: 'gripper_right2', multiplier: -1 },
+  { name: 'gripper_right1', multiplier: 1 },
+];
+
 /** La escena usa centímetros; el URDF y los GLB originales están en metros. */
 /** Fallback si aún no está cargada la base para medir su altura. */
 const FLOOR_FALLBACK_Y = -7;
@@ -89,6 +120,8 @@ type JointValues = Record<JointName, number>;
 
 type JointAnimatorProps = {
   robot: Group | null;
+  gripperValue: number;
+  gripperSpeed: number;
   onReady: (controller: AnimatorController | null) => void;
 };
 
@@ -107,11 +140,15 @@ const normalizeSpeed = (value: number): number => (Number.isFinite(value) && val
  * Vive dentro de Canvas. Mantiene el estado del movimiento y rota cada
  * articulación sobre su eje local sin alterar el origen del URDF ni a sus hijos.
  */
-function JointAnimator({ robot, onReady }: JointAnimatorProps): null {
+function JointAnimator({ robot, gripperValue, gripperSpeed, onReady }: JointAnimatorProps): null {
   const jointNodes = useRef<JointNodes>({});
+  const gripperNodes = useRef<Partial<Record<string, JointNode>>>({});
   const currentAngles = useRef<JointValues>(zeroAngles());
   const targetAngles = useRef<JointValues>(zeroAngles());
   const speed = useRef<number>(DEFAULT_SPEED);
+  const gripperCurrent = useRef(100);
+  const gripperTarget = useRef(100);
+  const gripperSpeedRef = useRef(50);
   const resolveMovement = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -123,7 +160,14 @@ function JointAnimator({ robot, onReady }: JointAnimatorProps): null {
       if (object) nodes[name] = { object, baseQuaternion: object.quaternion.clone() };
     }
 
+    const gripper: Partial<Record<string, JointNode>> = {};
+    for (const joint of GRIPPER_JOINTS) {
+      const object = robot.getObjectByName(joint.name);
+      if (object) gripper[joint.name] = { object, baseQuaternion: object.quaternion.clone() };
+    }
+
     jointNodes.current = nodes;
+    gripperNodes.current = gripper;
     currentAngles.current = zeroAngles();
     targetAngles.current = zeroAngles();
     speed.current = DEFAULT_SPEED;
@@ -177,18 +221,41 @@ function JointAnimator({ robot, onReady }: JointAnimatorProps): null {
     };
   }, [robot, onReady, setTargets, stop]);
 
+  useEffect(() => {
+    gripperTarget.current = MathUtils.clamp(gripperValue, 0, 100);
+    gripperSpeedRef.current = MathUtils.clamp(gripperSpeed, 1, 100);
+  }, [gripperSpeed, gripperValue]);
+
   useFrame((_, delta) => {
     const stepLimit = speed.current * delta;
-    if (!Number.isFinite(stepLimit) || stepLimit <= 0) return;
+    if (Number.isFinite(stepLimit) && stepLimit > 0) {
+      for (const name of JOINT_NAMES) {
+        const difference = targetAngles.current[name] - currentAngles.current[name];
+        if (Math.abs(difference) < EPSILON) continue;
 
-    for (const name of JOINT_NAMES) {
-      const difference = targetAngles.current[name] - currentAngles.current[name];
-      if (Math.abs(difference) < EPSILON) continue;
+        const step = MathUtils.clamp(difference, -stepLimit, stepLimit);
+        const next = currentAngles.current[name] + step;
+        currentAngles.current[name] = next;
+        applyAngle(name, next);
+      }
+    }
 
-      const step = MathUtils.clamp(difference, -stepLimit, stepLimit);
-      const next = currentAngles.current[name] + step;
-      currentAngles.current[name] = next;
-      applyAngle(name, next);
+    const gripperDelta = gripperTarget.current - gripperCurrent.current;
+    if (Math.abs(gripperDelta) > 0.1) {
+      const gripperStep = Math.max(10, gripperSpeedRef.current * 1.2) * delta;
+      gripperCurrent.current += MathUtils.clamp(gripperDelta, -gripperStep, gripperStep);
+    } else {
+      gripperCurrent.current = gripperTarget.current;
+    }
+
+    const controller =
+      GRIPPER_CONTROLLER_MIN +
+      (gripperCurrent.current / 100) * (GRIPPER_CONTROLLER_MAX - GRIPPER_CONTROLLER_MIN);
+    for (const joint of GRIPPER_JOINTS) {
+      const node = gripperNodes.current[joint.name];
+      if (!node) continue;
+      const localRotation = new Quaternion().setFromAxisAngle(JOINT_AXIS, controller * joint.multiplier);
+      node.object.quaternion.copy(node.baseQuaternion).multiply(localRotation);
     }
 
     const reached = JOINT_NAMES.every(
@@ -331,10 +398,14 @@ function SceneControls({ mode, floorY }: SceneControlsProps): ReactElement {
 export default function RobotArmViewer({
   onMoveJoints,
   cameraMode = 'free',
+  gripper = 'none',
+  gripperRotation = 0,
+  gripperOrientation = 'vertical',
+  gripperValue = 100,
+  gripperSpeed = 50,
   ref,
 }: RobotArmViewerProps): ReactElement {
   const [models, setModels] = useState<Record<string, Object3D>>({});
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const animator = useRef<AnimatorController | null>(null);
@@ -342,29 +413,55 @@ export default function RobotArmViewer({
 
   useEffect(() => {
     let cancelled = false;
-    const names = Object.values(LINKS).map((link) => link.mesh);
+    const names = [
+      ...Object.values(LINKS).map((link) => link.mesh),
+      ...(gripper === 'adaptive' ? GRIPPER_MESHES : []),
+    ];
+    const missing = names.filter((name) => models[name] === undefined);
 
-    Promise.all(names.map(loadMesh))
-      .then((objs) => {
+    if (missing.length === 0) {
+      return;
+    }
+
+    Promise.all(missing.map((name) => loadMesh(name).then((obj) => ({ name, obj }))))
+      .then((entries) => {
         if (cancelled) return;
-        const next: Record<string, Object3D> = {};
-        objs.forEach((obj, index) => (next[names[index]] = obj));
-        setModels(next);
-        setLoading(false);
+        setModels((current) => {
+          const next = { ...current };
+          entries.forEach(({ name, obj }) => {
+            next[name] = obj;
+          });
+          return next;
+        });
       })
       .catch((err: Error) => {
         if (cancelled) return;
         console.error(err);
         setError(err.message);
-        setLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [gripper, models]);
 
-  const robot = useMemo(() => (Object.keys(models).length ? buildRobot(models) : null), [models]);
+  const requiredMeshes = useMemo(
+    () => [
+      ...Object.values(LINKS).map((link) => link.mesh),
+      ...(gripper === 'adaptive' ? GRIPPER_MESHES : []),
+    ],
+    [gripper],
+  );
+  const isModelLoading = requiredMeshes.some((name) => models[name] === undefined);
+
+  const robot = useMemo(() => {
+    const hasBase = Object.values(LINKS).every((link) => models[link.mesh] !== undefined);
+    if (!hasBase) return null;
+    if (gripper === 'adaptive' && GRIPPER_MESHES.some((name) => models[name] === undefined)) {
+      return null;
+    }
+    return buildRobot(models, { gripper, gripperRotation, gripperOrientation });
+  }, [gripper, gripperOrientation, gripperRotation, models]);
 
   /**
    * El suelo se coloca en el punto más bajo de la malla de la base. Medimos solo
@@ -446,7 +543,12 @@ export default function RobotArmViewer({
 
         {cameraMode === 'axes' && <MeasurementOverlay floorY={floorY} />}
 
-        <JointAnimator robot={robot} onReady={handleAnimatorReady} />
+        <JointAnimator
+          robot={robot}
+          gripperValue={gripperValue}
+          gripperSpeed={gripperSpeed}
+          onReady={handleAnimatorReady}
+        />
 
         {robot && (
           /*
@@ -463,7 +565,7 @@ export default function RobotArmViewer({
         <SceneControls mode={cameraMode} floorY={floorY} />
       </Canvas>
 
-      {loading && (
+      {isModelLoading && !error && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-shell/85 font-mono text-xs tracking-wide text-ink/60 backdrop-blur-sm">
           Ensamblando myCobot 280 Pi…
         </div>

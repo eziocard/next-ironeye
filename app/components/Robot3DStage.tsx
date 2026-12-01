@@ -1,11 +1,19 @@
 'use client'
 
+import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import RobotArmViewer, {
   type CameraMode,
   type RobotArmViewerHandle,
 } from '@/components/RobotArmViewer'
+import {
+  GRIPPER_ORIENTATION_OPTIONS,
+  GRIPPER_ROTATION_OPTIONS,
+  type GripperOrientation,
+  type GripperRotation,
+  type GripperType,
+} from '@/components/robot-assembly'
 
 export const ROBOT_3D_CHANNEL = 'ironeye-robot3d'
 
@@ -13,6 +21,8 @@ type Robot3DCommand =
   | { kind: 'move'; angles: number[]; speed: number }
   | { kind: 'pause'; seconds: number }
   | { kind: 'camera'; mode: CameraMode }
+  | { kind: 'gripperState'; state: 0 | 1; speed: number }
+  | { kind: 'gripperValue'; value: number; speed: number }
   | { kind: 'reset' }
   | { kind: 'stop' }
 
@@ -68,6 +78,27 @@ const parseCommand = (data: unknown): Robot3DCommand | null => {
     return { kind: 'camera', mode: message.mode }
   }
 
+  if (message.type === 'gripper_state') {
+    const state = message.state === 1 || message.state === '1' ? 1 : 0
+    const speed =
+      typeof message.speed === 'number' && Number.isFinite(message.speed)
+        ? Math.max(1, Math.min(100, message.speed))
+        : 50
+    return { kind: 'gripperState', state, speed }
+  }
+
+  if (message.type === 'gripper_value') {
+    const value =
+      typeof message.value === 'number' && Number.isFinite(message.value)
+        ? Math.max(0, Math.min(100, Math.round(message.value)))
+        : 0
+    const speed =
+      typeof message.speed === 'number' && Number.isFinite(message.speed)
+        ? Math.max(1, Math.min(100, message.speed))
+        : 50
+    return { kind: 'gripperValue', value, speed }
+  }
+
   if (message.type === 'reset') {
     return { kind: 'reset' }
   }
@@ -87,6 +118,10 @@ const describeCommand = (command: Robot3DCommand): string => {
       return `Pausa de ${command.seconds.toFixed(1)} s`
     case 'camera':
       return `Cámara ${command.mode === 'free' ? 'libre' : command.mode === 'surface' ? 'superficie' : 'ejes/cm'}`
+    case 'gripperState':
+      return `Gripper ${command.state === 0 ? 'cerrado' : 'abierto'} · ${command.speed}`
+    case 'gripperValue':
+      return `Gripper ${command.value} · ${command.speed}`
     case 'reset':
       return 'Brazo en posición inicial'
     case 'stop':
@@ -103,6 +138,11 @@ const Robot3DStage = ({
   const draining = useRef(false)
   const pauseResolvers = useRef<Set<() => void>>(new Set())
   const [cameraMode, setCameraMode] = useState<CameraMode>('free')
+  const [gripper, setGripper] = useState<GripperType>('none')
+  const [gripperRotation, setGripperRotation] = useState<GripperRotation>(0)
+  const [gripperOrientation, setGripperOrientation] = useState<GripperOrientation>('vertical')
+  const [gripperValue, setGripperValue] = useState(100)
+  const [gripperSpeed, setGripperSpeed] = useState(50)
   const [busy, setBusy] = useState(false)
   const [lastCommand, setLastCommand] = useState('')
 
@@ -152,8 +192,19 @@ const Robot3DStage = ({
           case 'camera':
             setCameraMode(command.mode)
             break
+          case 'gripperState':
+            setGripper('adaptive')
+            setGripperValue(command.state === 0 ? 0 : 100)
+            setGripperSpeed(command.speed)
+            break
+          case 'gripperValue':
+            setGripper('adaptive')
+            setGripperValue(command.value)
+            setGripperSpeed(command.speed)
+            break
           case 'reset':
             setCameraMode('free')
+            setGripperValue(100)
             await arm.current?.moveJoints([0, 0, 0, 0, 0, 0], 60)
             break
           case 'stop':
@@ -189,7 +240,15 @@ const Robot3DStage = ({
 
   return (
     <section className="absolute inset-0 bg-shell text-ink" aria-label="Modelo 3D del brazo robótico">
-      <RobotArmViewer ref={arm} cameraMode={cameraMode} />
+      <RobotArmViewer
+        ref={arm}
+        cameraMode={cameraMode}
+        gripper={gripper}
+        gripperRotation={gripperRotation}
+        gripperOrientation={gripperOrientation}
+        gripperValue={gripperValue}
+        gripperSpeed={gripperSpeed}
+      />
 
       <header className="pointer-events-auto absolute right-4 top-4 z-10 flex items-center gap-3 rounded-lg border border-white/10 bg-shell/85 px-3 py-2 shadow-lg backdrop-blur">
         <div className="flex flex-col">
@@ -244,6 +303,74 @@ const Robot3DStage = ({
           </button>
         )}
       </header>
+
+      <aside
+        aria-label="Herramientas del modelo 3D"
+        className="pointer-events-auto absolute right-4 top-20 z-10 flex w-56 flex-col gap-2 rounded-lg border border-white/10 bg-shell/85 p-2 shadow-lg backdrop-blur"
+      >
+        <div className="px-1 text-[10px] font-medium uppercase tracking-[0.18em] text-ink/45">
+          Herramientas
+        </div>
+        <button
+          type="button"
+          onClick={() => setGripper((current) => (current === 'adaptive' ? 'none' : 'adaptive'))}
+          aria-pressed={gripper === 'adaptive'}
+          aria-label={gripper === 'adaptive' ? 'Quitar gripper' : 'Colocar gripper adaptativo'}
+          title={gripper === 'adaptive' ? 'Quitar gripper' : 'Colocar gripper'}
+          className={`flex items-center gap-2 rounded-md border px-2 py-2 text-left text-[11px] transition ${
+            gripper === 'adaptive'
+              ? 'border-signal/40 bg-signal/10 text-ink'
+              : 'border-white/10 bg-white/5 text-ink/70 hover:text-ink'
+          }`}
+        >
+          <Image
+            src="/gripper.png"
+            alt=""
+            aria-hidden="true"
+            width={20}
+            height={20}
+            className="h-5 w-5 object-contain"
+            style={{ filter: gripper === 'adaptive' ? 'none' : 'grayscale(1) opacity(0.7)' }}
+          />
+          <span className="flex-1">Gripper adaptativo</span>
+          <span className="text-[10px] text-ink/45">{gripper === 'adaptive' ? 'ON' : 'OFF'}</span>
+        </button>
+
+        {gripper === 'adaptive' && (
+          <div className="flex flex-col gap-2 rounded-md border border-white/10 bg-white/5 p-2 text-[11px] text-ink/70">
+            <label className="flex flex-col gap-1">
+              <span>Orientación</span>
+              <select
+                value={gripperOrientation}
+                onChange={(event) => setGripperOrientation(event.target.value as GripperOrientation)}
+                className="rounded border border-white/10 bg-shell/60 px-2 py-1 text-ink outline-none"
+                aria-label="Orientación del gripper"
+              >
+                {GRIPPER_ORIENTATION_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option === 'vertical' ? 'Vertical' : 'Horizontal'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span>Ángulo</span>
+              <select
+                value={gripperRotation}
+                onChange={(event) => setGripperRotation(Number(event.target.value) as GripperRotation)}
+                className="rounded border border-white/10 bg-shell/60 px-2 py-1 text-ink outline-none"
+                aria-label="Ángulo del gripper"
+              >
+                {GRIPPER_ROTATION_OPTIONS.map((angle) => (
+                  <option key={angle} value={angle}>
+                    {angle}°
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
+      </aside>
 
       <footer className="pointer-events-none absolute bottom-4 right-4 z-10 flex max-w-[min(28rem,90vw)] items-center gap-3 rounded-lg border border-white/10 bg-shell/85 px-3 py-2 font-mono text-[10px] shadow-lg backdrop-blur">
         <span className="flex shrink-0 items-center gap-2 text-ink/60">
