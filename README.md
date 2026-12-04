@@ -9,6 +9,7 @@
   <img alt="Three.js" src="https://img.shields.io/badge/Three.js-r187-050505" />
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-38BDF8?logo=tailwindcss&amp;logoColor=white" />
   <img alt="pymycobot" src="https://img.shields.io/badge/pymycobot-3.9.0-4B5563" />
+  <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg" />
 </p>
 
 <h1 align="center">IronEye</h1>
@@ -36,6 +37,7 @@
 - [Scripts](#scripts)
 - [Limitations](#limitations)
 - [Credits](#credits)
+- [License](#license)
 
 ---
 
@@ -253,10 +255,29 @@ docs/banner.svg                 # README banner
 
 ## Credits
 
-- [Official MyCobot 280 Pi URDF](https://github.com/elephantrobotics/mycobot_ros2/blob/humble/mycobot_description/urdf/mycobot_280_pi/mycobot_280_pi.urdf) — Elephant Robotics.
+- [Official MyCobot 280 Pi URDF and meshes](https://github.com/elephantrobotics/mycobot_ros/tree/noetic/mycobot_description) — Elephant Robotics (BSD-2-Clause).
 - [`pymycobot`](https://github.com/elephantrobotics/pymycobot) — Python API used by the simulator.
 - [`react-py`](https://github.com/CodeTerminal-Dev/react-py) and [Pyodide](https://pyodide.org/) — Python in the browser.
 - [React Three Fiber](https://r3f.docs.pmnd.rs/) and [drei](https://drei.docs.pmnd.rs/) — 3D viewer.
+
+See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the full license
+texts and copyright notices of the bundled third-party components.
+
+---
+
+## License
+
+IronEye's own source code and original artwork are released under the
+[MIT License](LICENSE).
+
+Bundled third-party components keep their own licenses:
+
+- Elephant Robotics meshes, textures, and URDF: **BSD-2-Clause**.
+- Python and JavaScript dependencies: MIT, BSD-3-Clause, or MPL-2.0, as listed
+  in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+If you redistribute or deploy IronEye, keep the `LICENSE` and
+`THIRD_PARTY_NOTICES.md` files with it.
 
 ---
 
