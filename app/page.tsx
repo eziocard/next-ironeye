@@ -5,35 +5,35 @@ const REPO_URL = "https://github.com/eziocard/next-ironeye";
 const flowSteps = [
   {
     number: "01",
-    title: "Escribes Python",
+    title: "You write Python",
     detail:
-      "Un editor con pestañas, módulos propios y consola interactiva. Todo corre dentro del navegador.",
+      "A tabbed editor, custom modules, and an interactive console. Everything runs in the browser.",
     meta: "main.py · robot_sim.py",
   },
   {
     number: "02",
-    title: "Pyodide ejecuta",
+    title: "Pyodide runs it",
     detail:
-      "pymycobot 3.9.0 y una serie simulada convierten cada instrucción en ángulos J1…J6.",
-    meta: "Cinemática directa e inversa",
+      "pymycobot 3.9.0 and a simulated serial port turn every instruction into J1…J6 angles.",
+    meta: "Forward and inverse kinematics",
   },
   {
     number: "03",
-    title: "El brazo responde",
+    title: "The arm responds",
     detail:
-      "three.js anima las mallas del MyCobot 280 Pi con sus límites articulares reales.",
-    meta: "Visor 3D · milímetros a centímetros",
+      "three.js animates the MyCobot 280 Pi meshes with their real joint limits.",
+    meta: "3D viewer · millimeters to centimeters",
   },
 ];
 
 const projectTree = [
   { path: "app/", note: "" },
-  { path: "├─ page.tsx", note: "Portada y acceso al visor" },
-  { path: "├─ model3d/", note: "Editor Python + escena 3D" },
-  { path: "└─ components/", note: "Codeblock, cinemática y escena" },
-  { path: "public/models/", note: "Mallas GLB y texturas del robot" },
-  { path: "docs/banner.svg", note: "Portada del repositorio" },
-  { path: "README.md", note: "Puesta en marcha y API Python" },
+  { path: "├─ page.tsx", note: "Landing page and viewer access" },
+  { path: "├─ model3d/", note: "Python editor + 3D scene" },
+  { path: "└─ components/", note: "Codeblock, kinematics, and scene" },
+  { path: "public/models/", note: "Robot GLB meshes and textures" },
+  { path: "docs/banner.svg", note: "Repository banner" },
+  { path: "README.md", note: "Setup and Python API" },
 ];
 
 function Mark() {
@@ -83,10 +83,10 @@ function ArmSchematic() {
   return (
     <div className="border border-line bg-shell-raised/70">
       <div className="flex items-center justify-between border-b border-line px-5 py-3 font-mono text-[11px] text-muted">
-        <span>IronEye / esquema</span>
+        <span>IronEye / schematic</span>
         <span className="flex items-center gap-2">
           <span className="size-1.5 rounded-full bg-signal" aria-hidden="true" />
-          En vivo
+          Live
         </span>
       </div>
 
@@ -94,7 +94,7 @@ function ArmSchematic() {
         <svg
           viewBox="0 0 480 480"
           role="img"
-          aria-label="Esquema de un brazo robótico de seis articulaciones dentro de una mira de referencia"
+          aria-label="Schematic of a six-axis robotic arm inside a reference reticle"
           className="size-full"
         >
           <defs>
@@ -183,15 +183,15 @@ function ArmSchematic() {
 
       <div className="grid grid-cols-3 divide-x divide-line border-t border-line font-mono text-[10px] sm:text-[11px]">
         <div className="px-4 py-3">
-          <span className="block text-muted">Modelo</span>
+          <span className="block text-muted">Model</span>
           <span className="mt-1 block text-ink">MyCobot 280 Pi</span>
         </div>
         <div className="px-4 py-3">
-          <span className="block text-muted">Espacio</span>
+          <span className="block text-muted">Space</span>
           <span className="mt-1 block text-ink">mm → cm</span>
         </div>
         <div className="px-4 py-3">
-          <span className="block text-muted">Ejes</span>
+          <span className="block text-muted">Axes</span>
           <span className="mt-1 block text-ink">J1 — J6</span>
         </div>
       </div>
@@ -217,7 +217,7 @@ export default function Home() {
           <Link
             href="/"
             className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal"
-            aria-label="IronEye, volver al inicio"
+            aria-label="IronEye, back to home"
           >
             <Mark />
             <span className="font-mono text-sm tracking-[0.16em]">
@@ -226,20 +226,20 @@ export default function Home() {
           </Link>
 
           <nav
-            aria-label="Navegación principal"
+            aria-label="Main navigation"
             className="flex items-center gap-5 font-mono text-xs text-muted sm:gap-8"
           >
             <a
-              href="#como-funciona"
+              href="#how-it-works"
               className="transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal motion-reduce:transition-none"
             >
-              Cómo funciona
+              How it works
             </a>
             <a
-              href="#estructura"
+              href="#structure"
               className="transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal motion-reduce:transition-none"
             >
-              Estructura
+              Structure
             </a>
             <a
               href={REPO_URL}
@@ -257,7 +257,7 @@ export default function Home() {
         <div>
           <div className="flex items-center gap-3 font-mono text-xs text-signal">
             <span className="h-px w-8 bg-signal" aria-hidden="true" />
-            Proyecto de código abierto
+            Open-source project
           </div>
 
           <h1 className="mt-7 text-6xl font-semibold leading-[0.88] tracking-[-0.06em] sm:text-7xl lg:text-[5.5rem]">
@@ -265,10 +265,10 @@ export default function Home() {
           </h1>
 
           <p className="mt-7 max-w-xl text-pretty text-lg leading-relaxed text-muted sm:text-xl">
-            Editor de Python, simulador del MyCobot 280 Pi y visor 3D en el
-            navegador. Escribes <code className="text-ink">pymycobot</code>,
-            ejecutas y ves cómo el brazo responde. Sin hardware, sin ROS y sin
-            puerto serie.
+            Python editor, MyCobot 280 Pi simulator, and 3D viewer in the
+            browser. You write <code className="text-ink">pymycobot</code>,
+            run it, and watch the arm respond. No hardware, no ROS, and no
+            serial port.
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-6">
@@ -276,21 +276,21 @@ export default function Home() {
               href="/model3d"
               className="inline-flex items-center gap-3 bg-signal px-6 py-4 text-sm font-semibold text-shell transition-colors hover:bg-[#8bd2df] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal motion-reduce:transition-none"
             >
-              Abrir visor 3D
+              Open 3D viewer
               <ViewfinderIcon />
             </Link>
             <a
-              href="#estructura"
+              href="#structure"
               className="border-b border-line pb-1 font-mono text-xs text-muted transition-colors hover:border-signal hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal motion-reduce:transition-none"
             >
-              Ver la estructura
+              View the structure
             </a>
           </div>
 
           <p className="mt-12 border-t border-line/70 pt-5 font-mono text-[11px] leading-6 text-muted">
             Python · Pyodide · pymycobot 3.9.0
             <br />
-            Cinemática · URDF oficial · three.js
+            Kinematics · official URDF · three.js
           </p>
         </div>
 
@@ -298,17 +298,17 @@ export default function Home() {
       </section>
 
       <section
-        id="como-funciona"
+        id="how-it-works"
         className="relative border-y border-line/70 bg-shell/80"
       >
         <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8 lg:py-20">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">
-              Del código al movimiento
+              From code to motion
             </h2>
             <p className="max-w-md text-sm leading-relaxed text-muted">
-              Tres etapas conectadas en el navegador, sin servicios externos ni
-              hardware conectado.
+              Three stages connected in the browser, with no external services or
+              connected hardware.
             </p>
           </div>
 
@@ -334,19 +334,19 @@ export default function Home() {
       </section>
 
       <section
-        id="estructura"
+        id="structure"
         className="relative mx-auto max-w-6xl px-6 py-20 lg:px-8 lg:py-24"
       >
         <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
           <div>
-            <p className="font-mono text-xs text-signal">Código abierto</p>
+            <p className="font-mono text-xs text-signal">Open source</p>
             <h2 className="mt-5 text-3xl font-medium tracking-tight sm:text-4xl">
-              Sin caja negra.
+              No black box.
             </h2>
             <p className="mt-5 max-w-md text-pretty leading-relaxed text-muted">
-              Cada pieza está a la vista: el editor, la capa de simulación, la
-              cinemática y la escena 3D. Puedes leerla, modificarla y proponer
-              cambios.
+              Every piece is in the open: the editor, the simulation layer, the
+              kinematics, and the 3D scene. You can read it, modify it, and
+              propose changes.
             </p>
             <a
               href={REPO_URL}
@@ -354,7 +354,7 @@ export default function Home() {
               rel="noreferrer"
               className="mt-8 inline-flex items-center gap-2 border-b border-line pb-1 font-mono text-xs text-ink transition-colors hover:border-signal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal motion-reduce:transition-none"
             >
-              Ver repositorio en GitHub
+              View repository on GitHub
               <svg
                 viewBox="0 0 16 16"
                 aria-hidden="true"
@@ -372,7 +372,7 @@ export default function Home() {
 
           <div className="border border-line bg-shell-raised/60">
             <div className="flex items-center justify-between border-b border-line px-5 py-3 font-mono text-[11px] text-muted">
-              <span>Estructura del proyecto</span>
+              <span>Project structure</span>
               <span>root /</span>
             </div>
             <div className="divide-y divide-line/60 font-mono text-[11px] sm:text-xs">
@@ -394,8 +394,8 @@ export default function Home() {
 
       <footer className="relative border-t border-line/70">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-6 py-8 font-mono text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between lg:px-8">
-          <p>IronEye · simulación educativa del MyCobot 280 Pi.</p>
-          <p>Hecho para aprender robótica sin hardware.</p>
+          <p>IronEye · educational MyCobot 280 Pi simulation.</p>
+          <p>Built to learn robotics without hardware.</p>
         </div>
       </footer>
     </main>

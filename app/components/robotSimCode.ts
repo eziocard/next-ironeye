@@ -1,5 +1,5 @@
-// Código Python precargado en la pestaña robot3d.py del editor.
-export const ROBOT_3D_CODE = String.raw`# Puente entre Python y el visor 3D del editor.
+// Python code preloaded into the robot3d.py tab of the editor.
+export const ROBOT_3D_CODE = String.raw`# Bridge between Python and the 3D viewer in the editor.
 import js
 from pyodide.ffi import to_js
 
@@ -12,62 +12,59 @@ def _send(message):
 
 
 def move_angles(angles, speed=60):
-    """Mueve J1..J6, en grados, a la velocidad indicada (grados/segundo)."""
+    """Move J1..J6 in degrees at the given speed (degrees/second)."""
     values = [float(angle) for angle in angles]
     if len(values) != 6:
-        raise ValueError("move_angles necesita 6 ángulos: J1, J2, J3, J4, J5, J6")
+        raise ValueError("move_angles requires 6 angles: J1, J2, J3, J4, J5, J6")
     _send({"type": "move_angles", "angles": values, "speed": float(speed)})
     return values
 
 
 def move_joint(joint, angle, speed=60):
-    """Mueve una sola articulación (joint: 1..6)."""
+    """Move a single joint (joint: 1..6)."""
     number = int(joint)
     if number < 1 or number > 6:
-        raise ValueError("joint debe estar entre 1 y 6")
+        raise ValueError("joint must be between 1 and 6")
     values = [0.0] * 6
     values[number - 1] = float(angle)
     return move_angles(values, speed)
 
 
 def home(speed=60):
-    """Vuelve a la posición inicial [0, 0, 0, 0, 0, 0]."""
+    """Return to the home position [0, 0, 0, 0, 0, 0]."""
     return move_angles([0.0] * 6, speed)
 
 
 def pause(seconds):
-    """Espera antes de ejecutar la siguiente instrucción del visor."""
+    """Wait before running the next viewer instruction."""
     seconds = max(0.0, float(seconds))
     _send({"type": "pause", "seconds": seconds})
     return seconds
 
 
 def camera(mode):
-    """Cambia la vista: "free", "surface" o "axes"."""
+    """Change the view: "free", "surface", or "axes"."""
     aliases = {
         "free": "free",
-        "libre": "free",
         "surface": "surface",
-        "superficie": "surface",
         "axes": "axes",
-        "ejes": "axes",
         "cm": "axes",
     }
     mode = aliases.get(str(mode).lower())
     if mode is None:
-        raise ValueError('camera necesita "free", "surface" o "axes"')
+        raise ValueError('camera requires "free", "surface", or "axes"')
     _send({"type": "camera", "mode": mode})
     return mode
 
 
 def stop():
-    """Detiene la animación y descarta los comandos pendientes."""
+    """Stop the animation and discard pending commands."""
     _send({"type": "stop"})
     return True
 
 
 def gripper_state(state, speed=50):
-    """Abre/cierra el gripper adaptativo: 0=cerrar, 1=abrir."""
+    """Open/close the adaptive gripper: 0=close, 1=open."""
     state = 1 if int(state) == 1 else 0
     speed = max(1.0, min(100.0, float(speed)))
     _send({"type": "gripper_state", "state": state, "speed": speed})
@@ -75,7 +72,7 @@ def gripper_state(state, speed=50):
 
 
 def gripper_value(value, speed=50):
-    """Mueve el gripper por valor 0..100 (0=cerrado, 100=abierto)."""
+    """Move the gripper by value 0..100 (0=closed, 100=open)."""
     value = max(0, min(100, int(value)))
     speed = max(1.0, min(100.0, float(speed)))
     _send({"type": "gripper_value", "value": value, "speed": speed})
@@ -83,13 +80,13 @@ def gripper_value(value, speed=50):
 
 
 def reset():
-    """Cámara libre y brazo en la posición inicial."""
+    """Free camera and arm at the home position."""
     camera("free")
     return home(60)
 `
 
-// Código Python precargado en la pestaña robot_sim.py del editor.
-export const ROBOT_SIM_CODE = String.raw`# Simulador de MyCobot 280 (Raspberry Pi) para Pyodide.
+// Python code preloaded into the robot_sim.py tab of the editor.
+export const ROBOT_SIM_CODE = String.raw`# MyCobot 280 (Raspberry Pi) simulator for Pyodide.
 import sys
 import types
 import math
@@ -112,18 +109,18 @@ class SerialException(Exception):
 
 
 def _frame_speed(data, offset):
-    """Lee la velocidad de una trama cuando viene; si no, usa 60 °/s."""
-    # pymycobot codifica la velocidad como un byte sin signo al final de los datos.
+    """Read the speed from a frame when present; otherwise use 60 °/s."""
+    # pymycobot encodes speed as an unsigned byte at the end of the data.
     if len(data) > offset and data[offset] > 0:
         return float(data[offset])
     return 60.0
 
 
-# El firmware Atom 0.1 solo mueve por ángulos. Aquí resolvemos la cinemática
-# inversa en el host para que send_coords anime el mismo modelo que el visor.
-# El URDF oficial mycobot_280_pi.urdf es la única fuente de verdad:
-# posiciones en mm, marco Z-up y R = Rz(rz)·Ry(ry)·Rx(rx), la misma
-# convención que pymycobot (rx=roll, ry=pitch, rz=yaw) y que el visor 3D.
+# The Atom 0.1 firmware only moves by angles. Here we solve inverse
+# kinematics on the host so send_coords animates the same model as the viewer.
+# The official mycobot_280_pi.urdf is the only source of truth:
+# positions in mm, Z-up frame, and R = Rz(rz)·Ry(ry)·Rx(rx), the same
+# convention as pymycobot (rx=roll, ry=pitch, rz=yaw) and the 3D viewer.
 ANGLE_LIMITS = [
     (-168.0, 168.0),
     (-135.0, 135.0),
@@ -133,7 +130,7 @@ ANGLE_LIMITS = [
     (-180.0, 180.0),
 ]
 
-# (origen mm en el marco del padre, rpy fijo en rad) de J1..J6 del URDF.
+# (origin in mm in the parent frame, fixed rpy in rad) of J1..J6 from the URDF.
 URDF_JOINTS = [
     ((0.0, 0.0, 139.56), (0.0, 0.0, 0.0)),
     ((0.0, 0.0, -1.0), (0.0, math.pi / 2, -math.pi / 2)),
@@ -160,7 +157,7 @@ def _mat_vec(m, v):
 
 
 def _rpy_matrix(rx, ry, rz):
-    """R = Rz(rz)·Ry(ry)·Rx(rx), igual que three.js con orden 'ZYX'."""
+    """R = Rz(rz)·Ry(ry)·Rx(rx), same as three.js with 'ZYX' order."""
     sr, cr = math.sin(rx), math.cos(rx)
     sp, cp = math.sin(ry), math.cos(ry)
     sy, cy = math.sin(rz), math.cos(rz)
@@ -177,7 +174,7 @@ def _rot_z(angle):
 
 
 def _matrix_to_rpy(m):
-    """Convierte a roll/pitch/yaw en grados (convención de pymycobot)."""
+    """Convert to roll/pitch/yaw in degrees (pymycobot convention)."""
     ry = math.asin(max(-1.0, min(1.0, -m[2][0])))
     cp = math.cos(ry)
     if abs(cp) > 1e-7:
@@ -191,7 +188,7 @@ def _matrix_to_rpy(m):
 
 
 def _rotvec_from_matrix(m):
-    """Vector ángulo-eje: compara orientaciones sin problemas de Euler."""
+    """Angle-axis vector: compares orientations without Euler issues."""
     cos_angle = max(-1.0, min(1.0, (m[0][0] + m[1][1] + m[2][2] - 1.0) / 2.0))
     angle = math.acos(cos_angle)
     sin_angle = math.sin(angle)
@@ -212,7 +209,7 @@ def _rotvec_from_matrix(m):
 
 
 def forward_pose(angles):
-    """Posición del flange en mm y matriz de rotación, según el URDF."""
+    """Flange position in mm and rotation matrix, according to the URDF."""
     rotation = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
     position = [0.0, 0.0, 0.0]
     for i, ((ox, oy, oz), (rx, ry, rz)) in enumerate(URDF_JOINTS):
@@ -226,13 +223,13 @@ def forward_pose(angles):
 
 
 def forward_kinematics(angles):
-    """[x, y, z, rx, ry, rz]: mm y grados, igual que mc.get_coords()."""
+    """[x, y, z, rx, ry, rz]: mm and degrees, same as mc.get_coords()."""
     position, rotation = forward_pose(angles)
     return position + _matrix_to_rpy(rotation)
 
 
 def _solve_linear(matrix, vector):
-    """Eliminación gaussiana con pivoteo parcial; resuelve 6x6 sin numpy."""
+    """Gaussian elimination with partial pivoting; solves 6x6 without numpy."""
     size = len(vector)
     rows = [list(matrix[i]) + [vector[i]] for i in range(size)]
     for col in range(size):
@@ -258,7 +255,7 @@ ORIENTATION_WEIGHT = 60.0
 def _residual(angles, target_rotation, target_position):
     position, rotation = forward_pose(angles)
     error = [target_position[i] - position[i] for i in range(3)]
-    # R_objetivo^T · R_actual: error de orientación en el marco objetivo.
+    # R_target^T · R_current: orientation error in the target frame.
     transpose = [[target_rotation[j][i] for j in range(3)] for i in range(3)]
     rotation_error = _rotvec_from_matrix(_mat_mul(transpose, rotation))
     return error + [-value * ORIENTATION_WEIGHT for value in rotation_error]
@@ -273,7 +270,7 @@ def _score(angles, target_rotation, target_position):
 
 
 def _seed_candidates(target_position, target_rotation):
-    """Muestreo grueso de J1..J3 por posición y de la muñeca por orientación."""
+    """Coarse sampling of J1..J3 by position and of the wrist by orientation."""
     coarse = []
     for j1 in (-168, -120, -90, -45, 0, 45, 90, 120, 168):
         for j2 in (-135, -90, -45, 0, 45, 90, 135):
@@ -299,10 +296,10 @@ def _seed_candidates(target_position, target_rotation):
 
 
 def inverse_kinematics(coords, seed=None):
-    """Resuelve la misma cadena URDF que forward_kinematics."""
+    """Solve the same URDF chain as forward_kinematics."""
     values = [float(value) for value in coords[:6]]
     if len(values) != 6:
-        raise ValueError("coords necesita 6 valores: x, y, z, rx, ry, rz")
+        raise ValueError("coords requires 6 values: x, y, z, rx, ry, rz")
     target_position = values[:3]
     target_rotation = _rpy_matrix(
         *[math.radians(value) for value in values[3:6]]
@@ -380,7 +377,7 @@ def inverse_kinematics(coords, seed=None):
 
 
 def verify_kinematics():
-    """Prueba de ida y vuelta: fk -> ik debe recuperar [0, -90, 0, 0, 0, 0]."""
+    """Round-trip test: fk -> ik should recover [0, -90, 0, 0, 0, 0]."""
     angles = [0.0, -90.0, 0.0, 0.0, 0.0, 0.0]
     coords = forward_kinematics(angles)
     solved = inverse_kinematics(coords)
@@ -388,7 +385,7 @@ def verify_kinematics():
 
 
 class FakeSerial:
-    """Sustituye a pyserial.Serial y responde tramas FE FE LEN CMD ... FA."""
+    """Replaces pyserial.Serial and responds to FE FE LEN CMD ... FA frames."""
 
     def __init__(self, port=None, baudrate=115200, timeout=0.1, **kwargs):
         self.port = port
@@ -434,7 +431,7 @@ class FakeSerial:
                 struct.pack(">h", int(round(a * 100))) for a in self._angles
             )
         elif cmd == GET_COORDS:
-            # x, y, z en décimas de mm; rx, ry, rz en centésimas de grado.
+            # x, y, z in tenths of a mm; rx, ry, rz in hundredths of a degree.
             payload = b"".join(
                 struct.pack(">h", int(round(value * 10))) for value in self._coords[:3]
             ) + b"".join(
@@ -457,12 +454,12 @@ class FakeSerial:
             robot3d.move_angles(self._angles, _frame_speed(data, 7))
             payload = struct.pack(">h", 1)
         elif cmd == SEND_COORDS:
-            # Trama: FE FE LEN 25 [x y z rx ry rz] [speed] [mode] FA.
+            # Frame: FE FE LEN 25 [x y z rx ry rz] [speed] [mode] FA.
             mm = [value / 10.0 for value in struct.unpack(">3h", data[4:10])]
-            grados = [value / 100.0 for value in struct.unpack(">3h", data[10:16])]
-            coords = mm + grados
+            degrees = [value / 100.0 for value in struct.unpack(">3h", data[10:16])]
+            coords = mm + degrees
             speed = _frame_speed(data, 16)
-            # La semilla actual mantiene la rama de IK más cercana al brazo.
+            # The current seed keeps the IK branch closest to the arm.
             self._angles[:] = inverse_kinematics(coords, seed=self._angles)
             self._coords[:] = forward_kinematics(self._angles)
             robot3d.move_angles(self._angles, speed)
@@ -490,7 +487,7 @@ class FakeSerial:
         return out
 
 
-# --- Módulo serial falso, ANTES de importar pymycobot ---
+# --- Fake serial module, BEFORE importing pymycobot ---
 serial = types.ModuleType("serial")
 serial.Serial = FakeSerial
 serial.SerialException = SerialException
@@ -499,7 +496,7 @@ serial.serialutil.SerialException = SerialException
 sys.modules["serial"] = serial
 sys.modules["serial.serialutil"] = serial.serialutil
 
-# pymycobot/utils.py importa serial.tools.list_ports.comports.
+# pymycobot/utils.py imports serial.tools.list_ports.comports.
 serial.tools = types.ModuleType("serial.tools")
 list_ports = types.ModuleType("serial.tools.list_ports")
 list_ports.comports = lambda: []
@@ -507,7 +504,7 @@ serial.tools.list_ports = list_ports
 sys.modules["serial.tools"] = serial.tools
 sys.modules["serial.tools.list_ports"] = list_ports
 
-# pymycobot/elephantrobot.py usa multiprocessing.Lock; en Pyodide no existe.
+# pymycobot/elephantrobot.py uses multiprocessing.Lock; it does not exist in Pyodide.
 mp = types.ModuleType("multiprocessing")
 mp.Lock = threading.Lock
 mp.RLock = threading.RLock
@@ -520,7 +517,7 @@ from pymycobot import MyCobot280
 
 
 def create_robot(port="/dev/ttyUSB0"):
-    """Devuelve un MyCobot280 conectado al puerto serie simulado."""
+    """Return a MyCobot280 connected to the simulated serial port."""
     return MyCobot280(port, baudrate=115200, timeout=0.1)
 `
 
@@ -530,7 +527,7 @@ import robot3d
 mc = robot_sim.create_robot()
 print(mc.get_angles())
 
-# Cada movimiento del MyCobot también anima el modelo 3D.
+# Every MyCobot movement also animates the 3D model.
 mc.send_angles([45, -20, 30, -40, 50, -60], 60)
 robot3d.pause(1)
 mc.send_angles([0, 0, 0, 0, 0, 0], 60)

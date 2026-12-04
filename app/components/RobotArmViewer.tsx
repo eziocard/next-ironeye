@@ -18,17 +18,17 @@ import {
 
 export type JointName = 'joint1' | 'joint2' | 'joint3' | 'joint4' | 'joint5' | 'joint6';
 
-/** Ángulos objetivo en grados. Acepta un objeto por articulación o un array [J1…J6]. */
+/** Target angles in degrees. Accepts an object per joint or an array [J1…J6]. */
 export type JointAxes = Partial<Record<JointName, number>> | number[];
 
-/** `speed` se expresa en grados por segundo. La promesa se resuelve al alcanzar el objetivo. */
+/** `speed` is expressed in degrees per second. The promise resolves when the target is reached. */
 export type MoveJoints = (axes: JointAxes, speed: number) => Promise<void>;
 
 export type MoveJointsListener = (axes: JointAxes, speed: number) => void;
 
 /**
- * `free` orbita sin restricciones; `surface` añade suelo y límite de altura;
- * `axes` muestra además los ejes del robot y una regla en centímetros.
+ * `free` orbits without restrictions; `surface` adds a floor and a height limit;
+ * `axes` also shows the robot axes and a ruler in centimeters.
  */
 export type CameraMode = 'free' | 'surface' | 'axes';
 
@@ -43,31 +43,31 @@ type AnimatorController = {
 };
 
 export type RobotArmViewerProps = {
-  /** Notifica cada solicitud de movimiento; útil para sincronizar controles externos. */
+  /** Notifies every movement request; useful for syncing external controls. */
   onMoveJoints?: MoveJointsListener;
-  /** Modo de cámara. Por defecto, libre. */
+  /** Camera mode. Defaults to free. */
   cameraMode?: CameraMode;
-  /** Accesorio montado en la brida. */
+  /** Attachment mounted on the flange. */
   gripper?: GripperType;
-  /** Rotación del gripper sobre la brida, en grados. */
+  /** Gripper rotation on the flange, in degrees. */
   gripperRotation?: GripperRotation;
-  /** Orientación del gripper respecto a la brida. */
+  /** Gripper orientation relative to the flange. */
   gripperOrientation?: GripperOrientation;
-  /** Apertura del gripper 0..100. 0=cerrado, 100=abierto. */
+  /** Gripper opening 0..100. 0=closed, 100=open. */
   gripperValue?: number;
-  /** Velocidad del gripper 1..100, como en pymycobot. */
+  /** Gripper speed 1..100, as in pymycobot. */
   gripperSpeed?: number;
-  /** En React 19, `ref` se recibe como una prop más. */
+  /** In React 19, `ref` is received as another prop. */
   ref?: Ref<RobotArmViewerHandle>;
 };
 
 export const JOINT_NAMES: JointName[] = ['joint1', 'joint2', 'joint3', 'joint4', 'joint5', 'joint6'];
 
 /**
- * En el URDF, `joint1` es la carcasa fija del motor que descansa sobre `g_base`
- * (joint `g_base_to_joint1`, tipo `fixed`). El primer eje giratorio real es
- * `joint2`. Este mapa lleva los nombres de usuario J1…J6 a los grupos del URDF
- * que efectivamente deben rotar.
+ * In the URDF, `joint1` is the fixed motor housing that rests on `g_base`
+ * (joint `g_base_to_joint1`, type `fixed`). The first real rotating axis is
+ * `joint2`. This map translates user names J1…J6 to the URDF groups that
+ * actually rotate.
  */
 const URDF_JOINT_GROUPS: Record<JointName, string> = {
   joint1: 'joint2',
@@ -78,7 +78,7 @@ const URDF_JOINT_GROUPS: Record<JointName, string> = {
   joint6: 'joint6_flange',
 };
 
-/** Límites de `MyCobot280` en pymycobot 3.9.0, en grados. */
+/** `MyCobot280` limits in pymycobot 3.9.0, in degrees. */
 export const JOINT_LIMITS: Record<JointName, readonly [number, number]> = {
   joint1: [-168, 168],
   joint2: [-135, 135],
@@ -89,7 +89,7 @@ export const JOINT_LIMITS: Record<JointName, readonly [number, number]> = {
 };
 
 const DEFAULT_SPEED = 60;
-/** En el URDF los seis ejes giran alrededor de Z local. */
+/** In the URDF, all six axes rotate around local Z. */
 const JOINT_AXIS = new Vector3(0, 0, 1);
 const EPSILON = 0.001;
 
@@ -106,12 +106,12 @@ const GRIPPER_JOINTS: GripperJointDef[] = [
   { name: 'gripper_right1', multiplier: 1 },
 ];
 
-/** La escena usa centímetros; el URDF y los GLB originales están en metros. */
-/** Fallback si aún no está cargada la base para medir su altura. */
+/** The scene uses centimeters; the URDF and original GLBs are in meters. */
+/** Fallback if the base has not loaded yet to measure its height. */
 const FLOOR_FALLBACK_Y = -7;
-/** Margen mínimo entre la cámara y el suelo en modo superficie. */
+/** Minimum gap between the camera and the floor in surface mode. */
 const CAMERA_CLEARANCE = 2;
-/** Punto alrededor del cual orbita la cámara, a la altura del brazo. */
+/** Point around which the camera orbits, at arm height. */
 const CAMERA_TARGET = new Vector3(0, 20, 0);
 
 type JointNode = { object: Object3D; baseQuaternion: Quaternion };
@@ -137,8 +137,8 @@ const zeroAngles = (): JointValues => ({
 const normalizeSpeed = (value: number): number => (Number.isFinite(value) && value > 0 ? value : DEFAULT_SPEED);
 
 /**
- * Vive dentro de Canvas. Mantiene el estado del movimiento y rota cada
- * articulación sobre su eje local sin alterar el origen del URDF ni a sus hijos.
+ * Lives inside Canvas. Keeps movement state and rotates each joint on its
+ * local axis without altering the URDF origin or its children.
  */
 function JointAnimator({ robot, gripperValue, gripperSpeed, onReady }: JointAnimatorProps): null {
   const jointNodes = useRef<JointNodes>({});
@@ -182,7 +182,7 @@ function JointAnimator({ robot, gripperValue, gripperSpeed, onReady }: JointAnim
   }, []);
 
   const stop = useCallback((): void => {
-    // Congela el brazo donde está y libera la promesa del movimiento en curso.
+    // Freeze the arm where it is and release the promise of the current movement.
     resolveMovement.current?.();
     resolveMovement.current = null;
     JOINT_NAMES.forEach((name) => {
@@ -191,8 +191,8 @@ function JointAnimator({ robot, gripperValue, gripperSpeed, onReady }: JointAnim
   }, []);
 
   const setTargets = useCallback<MoveJoints>((axes, value) => {
-    // Un comando nuevo reemplaza al anterior: se libera su promesa para no dejar
-    // secuencias esperando indefinidamente.
+    // A new command replaces the previous one: its promise is released so
+    // sequences do not wait forever.
     resolveMovement.current?.();
     resolveMovement.current = null;
 
@@ -317,8 +317,8 @@ function AxisLabel({
 }
 
 /**
- * Ejes del robot en centímetros. X del URDF se dibuja sobre Z de three.js,
- * Y sobre X y Z sobre Y, igual que la rotación aplicada al modelo.
+ * Robot axes in centimeters. URDF X is drawn on three.js Z, Y on X, and
+ * Z on Y, matching the rotation applied to the model.
  */
 function MeasurementOverlay({ floorY }: { floorY: number }): ReactElement {
   const positive = [10, 20, 30, 40, 50];
@@ -329,7 +329,7 @@ function MeasurementOverlay({ floorY }: { floorY: number }): ReactElement {
 
   return (
     <group>
-      {/* Ejes: rojo X al frente, verde Y a la derecha, azul Z arriba. */}
+      {/* Axes: red X forward, green Y right, blue Z up. */}
       <Segment from={[0, 0, -25]} to={[0, 0, 60]} color={axisX} />
       <Segment from={[-25, 0, 0]} to={[60, 0, 0]} color={axisY} />
       <Segment from={[0, floorY, 0]} to={[0, 60, 0]} color={axisZ} />
@@ -366,9 +366,9 @@ type SceneControlsProps = {
 };
 
 /**
- * La altura de la cámara es `target.y + distancia * cos(polar)`. Calcular el
- * límite polar con la distancia actual permite acercarse a la base sin dejar
- * que la cámara atraviese el suelo al alejarse.
+ * The camera height is `target.y + distance * cos(polar)`. Computing the
+ * polar limit from the current distance lets you approach the base without
+ * letting the camera pass through the floor when moving away.
  */
 function SceneControls({ mode, floorY }: SceneControlsProps): ReactElement {
   const camera = useThree((state) => state.camera);
@@ -464,9 +464,9 @@ export default function RobotArmViewer({
   }, [gripper, gripperOrientation, gripperRotation, models]);
 
   /**
-   * El suelo se coloca en el punto más bajo de la malla de la base. Medimos solo
-   * el visual de `g_base` (no toda su jerarquía) y lo devolvemos al marco Z-up
-   * del robot; al pasar a three.js, esa coordenada Z es la altura Y real.
+   * The floor is placed at the lowest point of the base mesh. We measure only
+   * the `g_base` visual (not its whole hierarchy) and return it to the robot's
+   * Z-up frame; when converted to three.js, that Z coordinate is the real Y height.
    */
   const floorY = useMemo(() => {
     const base = robot?.getObjectByName('g_base');
@@ -516,7 +516,7 @@ export default function RobotArmViewer({
       {error && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-shell/95 p-6 text-center backdrop-blur-sm">
           <div className="max-w-md">
-            <h3 className="mb-2 font-semibold text-danger">Error cargando modelos</h3>
+            <h3 className="mb-2 font-semibold text-danger">Error loading models</h3>
             <p className="text-sm text-ink/70">{error}</p>
           </div>
         </div>
@@ -552,10 +552,10 @@ export default function RobotArmViewer({
 
         {robot && (
           /*
-           * URDF: X al frente, Y a la derecha, Z arriba (Z-up).
-           * three.js: X derecha, Y arriba, Z hacia la cámara. Esta rotación
-           * envía (X,Y,Z) del robot a (Z,X,Y) de la escena, así que el frente
-           * del MyCobot mira a la cámara y Z sigue siendo la altura.
+           * URDF: X forward, Y right, Z up (Z-up).
+           * three.js: X right, Y up, Z toward the camera. This rotation
+           * maps robot (X,Y,Z) to scene (Z,X,Y), so the MyCobot front
+           * faces the camera and Z remains the height.
            */
           <group rotation={[-Math.PI / 2, 0, -Math.PI / 2]}>
             <primitive object={robot} dispose={null} />
@@ -567,17 +567,17 @@ export default function RobotArmViewer({
 
       {isModelLoading && !error && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-shell/85 font-mono text-xs tracking-wide text-ink/60 backdrop-blur-sm">
-          Ensamblando myCobot 280 Pi…
+          Assembling myCobot 280 Pi…
         </div>
       )}
 
       {cameraMode === 'axes' && (
         <div className="absolute bottom-12 left-5 z-10 rounded-[3px] border border-white/10 bg-surface/90 px-3 py-2 font-mono text-[10px] text-ink/70 shadow-lg backdrop-blur-sm">
-          <div className="mb-1.5 text-ink/90">Ejes MyCobot · 1 cuadro = 10 cm</div>
+          <div className="mb-1.5 text-ink/90">MyCobot axes · 1 grid square = 10 cm</div>
           <div className="flex items-center gap-3">
-            <span className="text-[#f87171]">X frente</span>
-            <span className="text-[#4ade80]">Y derecha</span>
-            <span className="text-[#60a5fa]">Z altura</span>
+            <span className="text-[#f87171]">X forward</span>
+            <span className="text-[#4ade80]">Y right</span>
+            <span className="text-[#60a5fa]">Z up</span>
           </div>
         </div>
       )}
@@ -585,7 +585,7 @@ export default function RobotArmViewer({
       <div className="absolute bottom-5 left-5 z-10 flex items-center gap-2.5 font-mono text-[10px] tracking-wide text-ink/40">
         <span className="h-px w-6 bg-ink/25" aria-hidden="true" />
         myCobot 280 Pi ·{' '}
-        {cameraMode === 'surface' ? 'cámara sobre superficie' : cameraMode === 'axes' ? 'ejes y distancias en cm' : 'cámara libre'}
+        {cameraMode === 'surface' ? 'surface camera' : cameraMode === 'axes' ? 'axes and distances in cm' : 'free camera'}
       </div>
     </div>
   );

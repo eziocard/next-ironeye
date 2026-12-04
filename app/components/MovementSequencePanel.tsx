@@ -4,7 +4,7 @@ import { Fragment, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { JOINT_LIMITS, JOINT_NAMES } from '@/components/RobotArmViewer';
 
-/** Paso editable del formulario: los valores se guardan como texto para poder borrarlos mientras se edita. */
+/** Editable form step: values are stored as text so they can be cleared while editing. */
 export type MovementStep = {
   id: number;
   angles: string[];
@@ -13,11 +13,11 @@ export type MovementStep = {
   pauseSeconds: string;
 };
 
-/** Paso ya validado que se envía al animador. */
+/** Validated step sent to the animator. */
 export type SequenceStep = {
   angles: number[];
   speed: number;
-  /** Segundos a esperar antes del siguiente paso; 0 cuando la pausa está desactivada. */
+  /** Seconds to wait before the next step; 0 when the pause is disabled. */
   pauseSeconds: number;
 };
 
@@ -106,13 +106,13 @@ export default function MovementSequencePanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="border-b border-white/10 px-5 py-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Secuencia de movimiento</h2>
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Movement sequence</h2>
           <span className="shrink-0 font-mono text-[10px] tabular-nums text-muted">
-            {String(steps.length).padStart(2, '0')} pasos
+            {String(steps.length).padStart(2, '0')} steps
           </span>
         </div>
         <p className="mt-1.5 max-w-64 text-xs leading-relaxed text-muted">
-          Define posiciones, velocidades y pausas. Se ejecutan en orden.
+          Define positions, speeds, and pauses. They run in order.
         </p>
       </header>
 
@@ -123,7 +123,7 @@ export default function MovementSequencePanel({
 
           return (
             <Fragment key={step.id}>
-              <section aria-label={`Paso ${stepIndex + 1}`} className={`relative pl-9 ${isLast ? '' : 'pb-5'}`}>
+              <section aria-label={`Step ${stepIndex + 1}`} className={`relative pl-9 ${isLast ? '' : 'pb-5'}`}>
                 <span
                   className={`absolute left-0 top-0 grid h-6 w-6 place-items-center rounded-[3px] border font-mono text-[10px] tabular-nums ${
                     isActive
@@ -137,20 +137,20 @@ export default function MovementSequencePanel({
                 {!isLast && <span className="absolute bottom-0 left-[11px] top-7 w-px bg-line" aria-hidden="true" />}
 
                 <div className="flex min-h-6 items-center gap-2">
-                  <h3 className="text-[11px] font-medium">Movimiento {stepIndex + 1}</h3>
+                  <h3 className="text-[11px] font-medium">Movement {stepIndex + 1}</h3>
                   {isActive && (
                     <span className="rounded-[2px] bg-signal-tint px-1.5 py-0.5 font-mono text-[9px] text-signal">
-                      En curso
+                      In progress
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => handleRemoveStep(step.id)}
                     disabled={running}
-                    aria-label={`Eliminar paso ${stepIndex + 1}`}
+                    aria-label={`Delete step ${stepIndex + 1}`}
                     className="ml-auto rounded-[2px] px-1.5 py-0.5 text-[11px] text-muted transition hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-danger disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Quitar
+                    Remove
                   </button>
                 </div>
 
@@ -168,8 +168,8 @@ export default function MovementSequencePanel({
                           step="1"
                           value={step.angles[jointIndex]}
                           onChange={(event) => handleAngleChange(step.id, jointIndex, event.target.value)}
-                          aria-label={`Ángulo ${label} del paso ${stepIndex + 1}`}
-                          title={`${label}: ${min}° a ${max}°`}
+                          aria-label={`${label} angle for step ${stepIndex + 1}`}
+                          title={`${label}: ${min}° to ${max}°`}
                           disabled={running}
                           className={fieldClass}
                         />
@@ -179,7 +179,7 @@ export default function MovementSequencePanel({
                 </div>
 
                 <label className="mt-3 block">
-                  <span className="mb-1 block text-[11px] text-muted">Velocidad del tramo</span>
+                  <span className="mb-1 block text-[11px] text-muted">Segment speed</span>
                   <div className="relative">
                     <input
                       type="number"
@@ -188,7 +188,7 @@ export default function MovementSequencePanel({
                       step="1"
                       value={step.speed}
                       onChange={(event) => handleSpeedChange(step.id, event.target.value)}
-                      aria-label={`Velocidad del paso ${stepIndex + 1} en grados por segundo`}
+                      aria-label={`Step ${stepIndex + 1} speed in degrees per second`}
                       disabled={running}
                       className={`${fieldClass} pr-10 text-right`}
                     />
@@ -207,10 +207,10 @@ export default function MovementSequencePanel({
                       checked={step.pauseEnabled}
                       onChange={(event) => handlePauseToggle(step.id, event.target.checked)}
                       disabled={running}
-                      aria-label={`Activar pausa después del paso ${stepIndex + 1}`}
+                      aria-label={`Enable pause after step ${stepIndex + 1}`}
                       className="h-3.5 w-3.5 rounded-[2px] border-line accent-signal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/30 disabled:opacity-50"
                     />
-                    Pausa antes del siguiente paso
+                    Pause before the next step
                   </label>
                   <div className="relative ml-auto w-16">
                     <input
@@ -221,7 +221,7 @@ export default function MovementSequencePanel({
                       value={step.pauseSeconds}
                       onChange={(event) => handlePauseSecondsChange(step.id, event.target.value)}
                       disabled={running || !step.pauseEnabled}
-                      aria-label={`Segundos de pausa después del paso ${stepIndex + 1}`}
+                      aria-label={`Pause seconds after step ${stepIndex + 1}`}
                       className={`${fieldClass} pr-5 text-right`}
                     />
                     <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center font-mono text-[10px] text-muted">s</span>
@@ -238,7 +238,7 @@ export default function MovementSequencePanel({
           disabled={running}
           className="ml-9 w-[calc(100%-2.25rem)] rounded-[3px] border border-dashed border-line py-2.5 text-[11px] text-muted transition hover:border-signal hover:bg-signal-tint/60 hover:text-signal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/30 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          + Agregar movimiento
+          + Add movement
         </button>
       </div>
 
@@ -260,14 +260,14 @@ export default function MovementSequencePanel({
           aria-busy={running}
           className="w-full rounded-[3px] bg-signal px-4 py-2.5 text-xs font-semibold tracking-tight text-shell transition hover:bg-signal/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
         >
-          {running ? 'Ejecutando secuencia…' : 'Ejecutar secuencia'}
+          {running ? 'Running sequence…' : 'Run sequence'}
         </button>
         <p className="mt-2 min-h-4 text-center font-mono text-[10px] tabular-nums text-muted">
           {waitingSeconds !== null
-            ? `Pausa de ${waitingSeconds} s antes del siguiente paso`
+            ? `Pause ${waitingSeconds} s before the next step`
             : running && activeStep !== null
-              ? `Paso ${activeStep + 1} de ${steps.length}`
-              : `${steps.length} paso(s) definido(s)`}
+              ? `Step ${activeStep + 1} of ${steps.length}`
+              : `${steps.length} step(s) defined`}
         </p>
       </footer>
     </div>

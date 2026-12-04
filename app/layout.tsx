@@ -13,15 +13,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "IronEye — Python y visor 3D para el MyCobot 280 Pi",
+  title: "IronEye — Python editor and 3D viewer for the MyCobot 280 Pi",
   description:
-    "Editor de Python en el navegador, simulador del MyCobot 280 Pi y visor 3D. Proyecto de código abierto.",
+    "A Python editor in the browser, a MyCobot 280 Pi simulator, and a 3D viewer. Open-source project.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="es"
+      lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-white font-sans text-[#171717] dark:bg-[#0a0a0a] dark:text-[#ededed]">

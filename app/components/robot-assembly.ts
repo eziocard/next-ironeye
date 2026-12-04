@@ -21,9 +21,9 @@ export const GRIPPER_ROTATION_OPTIONS: GripperRotation[] = [0, 45, 90, 135, 180,
 export const GRIPPER_ORIENTATION_OPTIONS: GripperOrientation[] = ['vertical', 'horizontal'];
 
 /**
- * Transformaciones del URDF oficial `mycobot_280_pi.urdf`, en el marco Z-up de ROS.
- * El URDF está en metros; la escena usa centímetros.
- * URDF: R = Rz(yaw)·Ry(pitch)·Rx(roll) → orden 'ZYX' en three.js.
+ * Official `mycobot_280_pi.urdf` transforms in the ROS Z-up frame.
+ * The URDF is in meters; the scene uses centimeters.
+ * URDF: R = Rz(yaw)·Ry(pitch)·Rx(roll) → 'ZYX' order in three.js.
  */
 const toCm = (meters: number) => meters * 100;
 
@@ -71,9 +71,9 @@ export const LINKS: Record<string, LinkDef> = {
 };
 
 /**
- * Gripper adaptativo de Elephant Robotics para MyCobot 280.
- * Basado en `mycobot_280m5_with_gripper_parallel.urdf` de mycobot_ros.
- * El montaje se fija a `joint6_flange` con el offset del URDF oficial.
+ * Elephant Robotics adaptive gripper for MyCobot 280.
+ * Based on `mycobot_280m5_with_gripper_parallel.urdf` from mycobot_ros.
+ * The assembly is fixed to `joint6_flange` with the official URDF offset.
  */
 export const ADAPTIVE_GRIPPER_LINKS: Record<string, LinkDef> = {
   gripper_base: {
@@ -119,7 +119,7 @@ export const ADAPTIVE_GRIPPER_LINKS: Record<string, LinkDef> = {
 };
 
 export const GRIPPER_MOUNT_ORIGIN: Origin = {
-  // Montado directamente sobre la cara de joint7/joint6_flange.
+  // Mounted directly on the face of joint7/joint6_flange.
   position: [0, 0, 0],
   rotation: [1.579, 0, 0],
 };
@@ -138,14 +138,14 @@ export const getGripperMountOrigin = (
     };
   }
 
-  // Montaje vertical: el gripper queda orientado sobre el eje Z de la brida.
+  // Vertical mount: the gripper is oriented along the flange Z axis.
   return {
     position: GRIPPER_MOUNT_ORIGIN.position,
     rotation: [base[0], base[1], base[2] + rotationRad],
   };
 };
 
-/** 'GLB_IS_Y_UP' se conserva por claridad: los GLB incluyen Rx(-90°) en su nodo raíz. */
+/** 'GLB_IS_Y_UP' is kept for clarity: the GLBs include Rx(-90°) in their root node. */
 export const GLB_IS_Y_UP = true;
 
 const BODY_MATERIAL = new MeshStandardMaterial({
@@ -162,12 +162,12 @@ export function applyOrigin(target: Object3D, origin: Origin): void {
 }
 
 /**
- * Deja cada GLB en centímetros y en el marco Z-up que espera el URDF.
- * Los GLB se exportaron desde DAE (Z-up) con una rotación Rx(-90°) en el nodo
- * raíz para cumplir con glTF (Y-up). Sin deshacerla, las origin del URDF se
- * aplican sobre un marco girado 90° y los eslabones quedan desfasados.
- * Los archivos actuales traen las longitudes en metros; el fallback cubre GLB
- * exportados todavía en milímetros.
+ * Put each GLB in centimeters and in the Z-up frame expected by the URDF.
+ * The GLBs were exported from DAE (Z-up) with an Rx(-90°) rotation on the
+ * root node to comply with glTF (Y-up). Without undoing it, the URDF origins
+ * are applied to a frame rotated 90° and the links end up misaligned.
+ * Current files use meter lengths; the fallback covers GLBs still exported
+ * in millimeters.
  */
 export function normalizeMesh(raw: Object3D, options?: { yUp?: boolean }): Object3D {
   const holder = new Group();
@@ -198,13 +198,13 @@ export function loadMesh(name: string): Promise<Object3D> {
         url,
         (collada) => {
           if (!collada?.scene) {
-            reject(new Error(`No se pudo cargar ${url}`));
+            reject(new Error(`Could not load ${url}`));
             return;
           }
           resolve(normalizeMesh(collada.scene, { yUp: false }));
         },
         undefined,
-        () => reject(new Error(`No se pudo cargar ${url}`))
+        () => reject(new Error(`Could not load ${url}`))
       );
     });
   }
@@ -212,9 +212,9 @@ export function loadMesh(name: string): Promise<Object3D> {
   return new Promise((resolve, reject) => {
     new GLTFLoader().load(
       url,
-      (gltf) => (gltf?.scene ? resolve(normalizeMesh(gltf.scene)) : reject(new Error(`No se pudo cargar ${url}`))),
+      (gltf) => (gltf?.scene ? resolve(normalizeMesh(gltf.scene)) : reject(new Error(`Could not load ${url}`))),
       undefined,
-      () => reject(new Error(`No se pudo cargar ${url}`))
+      () => reject(new Error(`Could not load ${url}`))
     );
   });
 }
@@ -247,7 +247,7 @@ function buildLinkTree(
   }
 }
 
-/** Jerarquía: root → [joint origin] → linkGroup → [visual origin] → mesh → hijos… */
+/** Hierarchy: root → [joint origin] → linkGroup → [visual origin] → mesh → children… */
 export function buildRobot(
   models: Record<string, Object3D>,
   options?: {

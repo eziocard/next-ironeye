@@ -115,17 +115,17 @@ const describeCommand = (command: Robot3DCommand): string => {
     case 'move':
       return `J1–J6 → [${command.angles.map((angle) => angle.toFixed(0)).join(', ')}] · ${command.speed}°/s`
     case 'pause':
-      return `Pausa de ${command.seconds.toFixed(1)} s`
+      return `Pause ${command.seconds.toFixed(1)} s`
     case 'camera':
-      return `Cámara ${command.mode === 'free' ? 'libre' : command.mode === 'surface' ? 'superficie' : 'ejes/cm'}`
+      return `Camera ${command.mode === 'free' ? 'free' : command.mode === 'surface' ? 'surface' : 'axes/cm'}`
     case 'gripperState':
-      return `Gripper ${command.state === 0 ? 'cerrado' : 'abierto'} · ${command.speed}`
+      return `Gripper ${command.state === 0 ? 'closed' : 'open'} · ${command.speed}`
     case 'gripperValue':
       return `Gripper ${command.value} · ${command.speed}`
     case 'reset':
-      return 'Brazo en posición inicial'
+      return 'Arm at home position'
     case 'stop':
-      return 'Movimiento detenido'
+      return 'Movement stopped'
   }
 }
 
@@ -165,7 +165,7 @@ const Robot3DStage = ({
     pauseResolvers.current.forEach((resolve) => resolve())
     pauseResolvers.current.clear()
     arm.current?.stop()
-    setLastCommand('Movimiento detenido')
+    setLastCommand('Movement stopped')
   }, [])
 
   const drainQueue = useCallback(async (): Promise<void> => {
@@ -226,7 +226,7 @@ const Robot3DStage = ({
         return
       }
       if (command.kind === 'stop') {
-        // La parada actúa aunque la cola esté vacía o entre pausas.
+        // Stop works even when the queue is empty or during pauses.
         stopPlayback()
         return
       }
@@ -239,7 +239,7 @@ const Robot3DStage = ({
   }, [drainQueue, stopPlayback])
 
   return (
-    <section className="absolute inset-0 bg-shell text-ink" aria-label="Modelo 3D del brazo robótico">
+    <section className="absolute inset-0 bg-shell text-ink" aria-label="3D model of the robotic arm">
       <RobotArmViewer
         ref={arm}
         cameraMode={cameraMode}
@@ -252,10 +252,10 @@ const Robot3DStage = ({
 
       <header className="pointer-events-auto absolute right-4 top-4 z-10 flex items-center gap-3 rounded-lg border border-white/10 bg-shell/85 px-3 py-2 shadow-lg backdrop-blur">
         <div className="flex flex-col">
-          <span className="text-sm font-semibold leading-tight tracking-tight">Modelo 3D</span>
+          <span className="text-sm font-semibold leading-tight tracking-tight">3D model</span>
           <span className="text-[10px] text-ink/50">MyCobot 280 Pi</span>
         </div>
-        <nav aria-label="Modo de cámara" className="flex items-center gap-0.5 rounded border border-white/10 bg-white/5 p-0.5">
+        <nav aria-label="Camera mode" className="flex items-center gap-0.5 rounded border border-white/10 bg-white/5 p-0.5">
           <button
             type="button"
             onClick={() => setCameraMode('free')}
@@ -264,7 +264,7 @@ const Robot3DStage = ({
               cameraMode === 'free' ? 'bg-surface text-ink' : 'text-ink/60 hover:text-ink'
             }`}
           >
-            Libre
+            Free
           </button>
           <button
             type="button"
@@ -274,7 +274,7 @@ const Robot3DStage = ({
               cameraMode === 'surface' ? 'bg-surface text-ink' : 'text-ink/60 hover:text-ink'
             }`}
           >
-            Superficie
+            Surface
           </button>
           <button
             type="button"
@@ -284,7 +284,7 @@ const Robot3DStage = ({
               cameraMode === 'axes' ? 'bg-surface text-ink' : 'text-ink/60 hover:text-ink'
             }`}
           >
-            Ejes/cm
+            Axes/cm
           </button>
         </nav>
         {(isRunning || busy) && (
@@ -299,24 +299,24 @@ const Robot3DStage = ({
             }}
             className="rounded border border-danger/40 px-2 py-1 text-[11px] font-medium text-danger outline-none transition-colors hover:bg-danger/10 focus-visible:ring-2 focus-visible:ring-danger"
           >
-            Cancelar
+            Cancel
           </button>
         )}
       </header>
 
       <aside
-        aria-label="Herramientas del modelo 3D"
+        aria-label="3D model tools"
         className="pointer-events-auto absolute right-4 top-20 z-10 flex w-56 flex-col gap-2 rounded-lg border border-white/10 bg-shell/85 p-2 shadow-lg backdrop-blur"
       >
         <div className="px-1 text-[10px] font-medium uppercase tracking-[0.18em] text-ink/45">
-          Herramientas
+          Tools
         </div>
         <button
           type="button"
           onClick={() => setGripper((current) => (current === 'adaptive' ? 'none' : 'adaptive'))}
           aria-pressed={gripper === 'adaptive'}
-          aria-label={gripper === 'adaptive' ? 'Quitar gripper' : 'Colocar gripper adaptativo'}
-          title={gripper === 'adaptive' ? 'Quitar gripper' : 'Colocar gripper'}
+          aria-label={gripper === 'adaptive' ? 'Remove gripper' : 'Attach adaptive gripper'}
+          title={gripper === 'adaptive' ? 'Remove gripper' : 'Attach gripper'}
           className={`flex items-center gap-2 rounded-md border px-2 py-2 text-left text-[11px] transition ${
             gripper === 'adaptive'
               ? 'border-signal/40 bg-signal/10 text-ink'
@@ -324,7 +324,7 @@ const Robot3DStage = ({
           }`}
         >
           <Image
-            src="/gripper.png"
+            src="/models/gripper.png"
             alt=""
             aria-hidden="true"
             width={20}
@@ -332,19 +332,19 @@ const Robot3DStage = ({
             className="h-5 w-5 object-contain"
             style={{ filter: gripper === 'adaptive' ? 'none' : 'grayscale(1) opacity(0.7)' }}
           />
-          <span className="flex-1">Gripper adaptativo</span>
+          <span className="flex-1">Adaptive gripper</span>
           <span className="text-[10px] text-ink/45">{gripper === 'adaptive' ? 'ON' : 'OFF'}</span>
         </button>
 
         {gripper === 'adaptive' && (
           <div className="flex flex-col gap-2 rounded-md border border-white/10 bg-white/5 p-2 text-[11px] text-ink/70">
             <label className="flex flex-col gap-1">
-              <span>Orientación</span>
+              <span>Orientation</span>
               <select
                 value={gripperOrientation}
                 onChange={(event) => setGripperOrientation(event.target.value as GripperOrientation)}
                 className="rounded border border-white/10 bg-shell/60 px-2 py-1 text-ink outline-none"
-                aria-label="Orientación del gripper"
+                aria-label="Gripper orientation"
               >
                 {GRIPPER_ORIENTATION_OPTIONS.map((option) => (
                   <option key={option} value={option}>
@@ -354,12 +354,12 @@ const Robot3DStage = ({
               </select>
             </label>
             <label className="flex flex-col gap-1">
-              <span>Ángulo</span>
+              <span>Angle</span>
               <select
                 value={gripperRotation}
                 onChange={(event) => setGripperRotation(Number(event.target.value) as GripperRotation)}
                 className="rounded border border-white/10 bg-shell/60 px-2 py-1 text-ink outline-none"
-                aria-label="Ángulo del gripper"
+                aria-label="Gripper angle"
               >
                 {GRIPPER_ROTATION_OPTIONS.map((angle) => (
                   <option key={angle} value={angle}>
@@ -378,10 +378,10 @@ const Robot3DStage = ({
             className={`h-1.5 w-1.5 rounded-full ${busy ? 'bg-signal' : 'bg-emerald-400'}`}
             aria-hidden="true"
           />
-          {busy ? 'Ejecutando comandos' : 'Listo'}
+          {busy ? 'Running commands' : 'Ready'}
         </span>
         <span className="truncate text-ink/40" title={lastCommand}>
-          {lastCommand || 'Sin comandos'}
+          {lastCommand || 'No commands'}
         </span>
       </footer>
     </section>

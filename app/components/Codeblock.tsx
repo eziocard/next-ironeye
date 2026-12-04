@@ -18,7 +18,7 @@ type EditorState = {
   activeTabId: string
 }
 
-/** Respuesta enviada a `input()`, anclada al byte de stdout en que se produjo. */
+/** Response sent to `input()`, anchored to the stdout byte where it occurred. */
 type InputEcho = {
   id: number
   position: number
@@ -33,8 +33,8 @@ const ROBOT_3D_NAME = 'robot3d.py'
 const RESERVED_TAB_IDS = [MAIN_TAB_ID, ROBOT_SIM_TAB_ID, ROBOT_3D_TAB_ID]
 const EDITOR_STORAGE_KEY = 'ironeye.editor'
 const EDITOR_VERSION_KEY = 'ironeye.editor.version'
-// Al cambiar el código incluido de los módulos internos hay que subir esta
-// versión: si no, las pestañas guardadas seguirían usando la copia antigua.
+// When the bundled code for internal modules changes, bump this version;
+// otherwise saved tabs keep using the old copy.
 const EDITOR_SCHEMA_VERSION = '3'
 const PYTHON_IDENTIFIER = /^[A-Za-z_]\w*$/
 
@@ -81,8 +81,8 @@ const normalizeStoredTabs = (value: unknown, refreshBundled: boolean): EditorTab
     return typeof code === 'string' && code !== '' ? code : fallback
   }
 
-  // Los módulos del simulador y del puente 3D son obligatorios: se reconstruyen
-  // siempre con su nombre canónico, conservando cualquier edición del usuario.
+  // The simulator and 3D bridge modules are required: they are always rebuilt
+  // with their canonical name, preserving any user edits.
   const normalized: EditorTab[] = [
     {
       id: MAIN_TAB_ID,
@@ -226,12 +226,12 @@ const validateName = (
 ): { name?: string; error?: string } => {
   const moduleName = toModuleName(value.trim())
   if (PYTHON_IDENTIFIER.test(moduleName) === false) {
-    return { error: 'El nombre debe ser un identificador Python válido, sin .py.' }
+    return { error: 'The name must be a valid Python identifier, without .py.' }
   }
 
   const name = `${moduleName}.py`
   if (isUniqueName(name, tabs, exceptId) === false) {
-    return { error: 'Ya existe una pestaña con ese nombre.' }
+    return { error: 'A tab with that name already exists.' }
   }
 
   return { name }
@@ -299,8 +299,8 @@ const Codeblock = (): React.JSX.Element | null => {
     }
   }, [stdout, stderr, echoes, cancelMessage, isAwaitingInput, isRunning])
 
-  // La salida y las respuestas comparten un único flujo: cada respuesta queda
-  // insertada justo en el punto de stdout en el que Python la pidió.
+  // Output and answers share a single stream: each answer is inserted
+  // exactly at the stdout point where Python requested it.
   const terminalChunks: ReactNode[] = []
   let stdoutCursor = 0
   for (const echo of [...echoes].sort((a, b) => a.position - b.position)) {
@@ -424,7 +424,7 @@ const Codeblock = (): React.JSX.Element | null => {
   const handleCommitCreate = (): void => {
     const { name, error } = validateName(draftName, tabs)
     if (!name) {
-      setEditorError(error ?? 'El nombre no es válido.')
+      setEditorError(error ?? 'The name is not valid.')
       nameInputRef.current?.focus()
       return
     }
@@ -481,7 +481,7 @@ const Codeblock = (): React.JSX.Element | null => {
 
     const { name, error } = validateName(draftName, tabs, renamingTabId)
     if (!name) {
-      setEditorError(error ?? 'El nombre no es válido.')
+      setEditorError(error ?? 'The name is not valid.')
       setRenamingTabId(null)
       setDraftName('')
       return
@@ -560,13 +560,13 @@ const Codeblock = (): React.JSX.Element | null => {
 
     setEchoes([])
     setInputValue('')
-    setCancelMessage('^C  Ejecución cancelada. El intérprete se ha reiniciado.')
+    setCancelMessage('^C  Execution cancelled. The interpreter has been restarted.')
     interruptExecution()
   }
 
   const handleReset = (): void => {
     const confirmed = window.confirm(
-      '¿Restablecer el proyecto? Se perderán los cambios en main.py y en los módulos.',
+      'Reset the project? Changes to main.py and the modules will be lost.',
     )
     if (confirmed === false) {
       return
@@ -601,7 +601,7 @@ const Codeblock = (): React.JSX.Element | null => {
     }
 
     if (isReady === false) {
-      setEditorError('Pyodide todavía no está listo. Espera un momento e inténtalo de nuevo.')
+      setEditorError('Pyodide is not ready yet. Wait a moment and try again.')
       return
     }
 
@@ -617,7 +617,7 @@ const Codeblock = (): React.JSX.Element | null => {
         modules.map((tab) => writeFile(tab.name, tab.code)),
       )
     } catch {
-      setEditorError('No se pudieron guardar los módulos en Pyodide.')
+      setEditorError('Could not save the modules to Pyodide.')
       return
     }
 
@@ -634,7 +634,7 @@ const Codeblock = (): React.JSX.Element | null => {
       <Robot3DStage isRunning={isRunning || isAwaitingInput} onCancel={handleCancel} />
 
       <aside
-        aria-label="Editor Python"
+        aria-label="Python editor"
         aria-hidden={isEditorOpen === false}
         style={{ width: `min(${editorWidth}px, calc(100vw - 1rem))` }}
         className={cx(
@@ -644,8 +644,8 @@ const Codeblock = (): React.JSX.Element | null => {
       >
         <button
           type="button"
-          aria-label="Redimensionar editor"
-          title="Arrastra para agrandar el editor"
+          aria-label="Resize editor"
+          title="Drag to enlarge the editor"
           onPointerDown={handleResizeStart}
           onKeyDown={(event) => {
             if (event.key === 'ArrowLeft') {
@@ -661,12 +661,12 @@ const Codeblock = (): React.JSX.Element | null => {
         />
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
           <span className="text-sm font-semibold tracking-tight text-[#171717] dark:text-[#ededed]">
-            Editor Python
+            Python editor
           </span>
           <button
             type="button"
             onClick={() => setIsEditorOpen(false)}
-            aria-label="Cerrar editor"
+            aria-label="Close editor"
             className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 outline-none transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-violet-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             <span aria-hidden="true">×</span>
@@ -681,32 +681,32 @@ const Codeblock = (): React.JSX.Element | null => {
           <div className="flex items-center gap-2">
             <Link
               href="/model3d"
-              aria-label="Abrir modelo 3D"
+              aria-label="Open 3D model"
               className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 outline-none transition-colors hover:border-violet-400 hover:text-violet-600 focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-slate-700 dark:text-slate-300 dark:hover:border-violet-400 dark:hover:text-violet-300"
             >
-              Modelo 3D
+              3D model
             </Link>
             <button
               type="button"
               onClick={handleReset}
-              aria-label="Resetear proyecto"
-              title="Restaurar main.py y robot_sim.py"
+              aria-label="Reset project"
+              title="Restore main.py and robot_sim.py"
               className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 outline-none transition-colors hover:border-violet-400 hover:text-violet-600 focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-slate-700 dark:text-slate-300 dark:hover:border-violet-400 dark:hover:text-violet-300"
             >
-              Resetear
+              Reset
             </button>
           </div>
         </div>
         <p className="m-0 text-base text-slate-500 dark:text-slate-400">
-          Ejecuta Python en el navegador: tus movimientos también animan el modelo 3D.
+          Run Python in the browser: your movements also animate the 3D model.
         </p>
       </header>
 
-      <section className="flex flex-col gap-2" aria-label="Archivos del editor">
+      <section className="flex flex-col gap-2" aria-label="Editor files">
         <div
           className="flex flex-wrap items-end gap-1 border-b border-slate-200 dark:border-slate-800"
           role="tablist"
-          aria-label="Archivos Python"
+          aria-label="Python files"
         >
           {tabs.map((tab) => {
             const isActive = tab.id === activeTabId
@@ -746,7 +746,7 @@ const Codeblock = (): React.JSX.Element | null => {
                     <input
                       ref={nameInputRef}
                       autoFocus
-                      aria-label={`Renombrar ${tab.name}`}
+                      aria-label={`Rename ${tab.name}`}
                       value={draftName}
                       onChange={handleDraftChange}
                       onBlur={handleCommitRename}
@@ -763,7 +763,7 @@ const Codeblock = (): React.JSX.Element | null => {
                 {isLocked === false && (
                   <button
                     type="button"
-                    aria-label={`Cerrar ${tab.name}`}
+                    aria-label={`Close ${tab.name}`}
                     onClick={() => handleRemoveTab(tab.id)}
                     className="rounded p-0.5 text-slate-400 outline-none transition-colors hover:bg-slate-200 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-violet-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                   >
@@ -779,8 +779,8 @@ const Codeblock = (): React.JSX.Element | null => {
               <input
                 ref={nameInputRef}
                 autoFocus
-                aria-label="Nombre del nuevo módulo"
-                placeholder="nombre_modulo"
+                aria-label="New module name"
+                placeholder="module_name"
                 value={draftName}
                 onChange={handleDraftChange}
                 onBlur={handleCreateBlur}
@@ -793,17 +793,17 @@ const Codeblock = (): React.JSX.Element | null => {
 
           <button
             type="button"
-            aria-label="Añadir módulo Python"
+            aria-label="Add Python module"
             onClick={handleStartCreate}
             className="mb-1 rounded-md border border-dashed border-slate-300 px-2 py-1 text-sm text-slate-500 outline-none transition-colors hover:border-violet-400 hover:text-violet-600 focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-slate-700 dark:hover:border-violet-400 dark:hover:text-violet-300"
           >
-            + módulo
+            + module
           </button>
         </div>
 
         {modules.length > 0 && (
           <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
-            Importa cada módulo con <code>import {toModuleName(modules[0].name)}</code> (sin el .py). Doble clic para renombrar.
+            Import each module with <code>import {toModuleName(modules[0].name)}</code> (without .py). Double-click to rename.
           </p>
         )}
 
@@ -820,10 +820,10 @@ const Codeblock = (): React.JSX.Element | null => {
           id="python-editor-panel"
           role="tabpanel"
           aria-labelledby={`tab-${activeTab.id}`}
-          aria-label={`Código de ${activeTab.name}`}
+          aria-label={`Code for ${activeTab.name}`}
           value={activeTab.code}
           onChange={handleCodeChange}
-          placeholder={activeTab.id === MAIN_TAB_ID ? 'print("Hola desde Python")' : '# Código del módulo'}
+          placeholder={activeTab.id === MAIN_TAB_ID ? 'print("Hello from Python")' : '# Module code'}
           spellCheck={false}
           autoComplete="off"
           autoCorrect="off"
@@ -836,10 +836,10 @@ const Codeblock = (): React.JSX.Element | null => {
           className="self-start rounded-lg bg-violet-600 px-[22px] py-[10px] text-[15px] font-semibold text-white outline-none transition-colors hover:bg-violet-700 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
         >
           {isRunning
-            ? 'Ejecutando…'
+            ? 'Running…'
             : hasRun
-              ? 'Ejecutar de nuevo'
-              : 'Ejecutar código'}
+              ? 'Run again'
+              : 'Run code'}
         </button>
         </form>
           </div>
@@ -847,7 +847,7 @@ const Codeblock = (): React.JSX.Element | null => {
 
         <div className="shrink-0 border-t border-[#272b30] bg-[#101316] px-3 pb-3 pt-2">
           <section
-            aria-label="Consola Python"
+            aria-label="Python console"
             className="overflow-hidden rounded-md border border-[#2b3137] bg-[#0b0d0f] font-mono text-[12.5px] leading-[1.55] shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[#262b30] bg-[#191d21] px-2.5 py-1.5">
@@ -865,16 +865,16 @@ const Codeblock = (): React.JSX.Element | null => {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <span className="text-[10px] tracking-wide text-[#7d878f]">
-                  {isRunning ? 'ejecutando' : isLoading ? 'iniciando' : 'listo'}
+                  {isRunning ? 'running' : isLoading ? 'starting' : 'ready'}
                 </span>
                 {(isRunning || isAwaitingInput) && (
                   <button
                     type="button"
                     onClick={handleCancel}
-                    title="Cancelar ejecución (interruptExecution)"
+                    title="Cancel execution (interruptExecution)"
                     className="rounded border border-[#3a4249] px-1.5 py-0.5 text-[10px] text-[#d8a09a] outline-none transition-colors hover:border-[#d87f76] hover:text-[#ff9c8f] focus-visible:ring-1 focus-visible:ring-[#d87f76]"
                   >
-                    ^C Cancelar
+                    ^C Cancel
                   </button>
                 )}
               </div>
@@ -904,7 +904,7 @@ const Codeblock = (): React.JSX.Element | null => {
                   >
                     <span aria-hidden="true" className="text-[#8fd19e]">❯</span>
                     <span className="whitespace-pre-wrap break-words">
-                      {prompt || 'Entrada requerida'}
+                      {prompt || 'Input required'}
                     </span>
                   </label>
                   <div className="flex items-center gap-2 pl-4">
@@ -913,7 +913,7 @@ const Codeblock = (): React.JSX.Element | null => {
                       autoFocus
                       value={inputValue}
                       onChange={handleInputChange}
-                      placeholder="Escribe tu respuesta"
+                      placeholder="Type your answer"
                       autoComplete="off"
                       className="min-w-0 flex-1 border-b border-[#3a4249] bg-transparent px-1 py-0.5 text-[#e8ecef] caret-[#8fd19e] outline-none placeholder:text-[#5d666d] focus:border-[#8fd19e]"
                     />
@@ -921,7 +921,7 @@ const Codeblock = (): React.JSX.Element | null => {
                       type="submit"
                       className="rounded border border-[#3a4249] px-2 py-0.5 text-[11px] text-[#c6cdd3] outline-none transition-colors hover:border-[#8fd19e] hover:text-[#8fd19e] focus-visible:ring-1 focus-visible:ring-[#8fd19e]"
                     >
-                      Enviar ↵
+                      Send ↵
                     </button>
                   </div>
                 </form>
@@ -931,8 +931,8 @@ const Codeblock = (): React.JSX.Element | null => {
                 <p className="m-0 flex items-center gap-2 text-[#667078]">
                   <span aria-hidden="true" className="text-[#8fd19e]">❯</span>
                   {isRunning
-                    ? 'Ejecutando código…'
-                    : 'Ejecuta código desde el editor para ver la salida aquí.'}
+                    ? 'Running code…'
+                    : 'Run code from the editor to see the output here.'}
                 </p>
               )}
             </div>
@@ -947,7 +947,7 @@ const Codeblock = (): React.JSX.Element | null => {
           className="absolute left-4 top-4 z-30 flex items-center gap-2 rounded-md border border-white/15 bg-shell/85 px-3 py-2 text-sm font-medium text-ink shadow-lg backdrop-blur outline-none transition-colors hover:bg-shell focus-visible:ring-2 focus-visible:ring-signal"
         >
           <span aria-hidden="true">☰</span>
-          Abrir editor
+          Open editor
         </button>
       )}
     </section>
